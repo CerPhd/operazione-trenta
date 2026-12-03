@@ -1,0 +1,137 @@
+/* Operazione Trenta: colori, caratteri e base della pagina.
+   Le scelte sono spiegate in progetto/STILE.md. */
+
+@font-face {
+  font-family: "Special Elite";
+  src: url("../fonts/special-elite-latin-400-normal.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Bowlby One";
+  src: url("../fonts/bowlby-one-latin-400-normal.woff2") format("woff2");
+  font-display: swap;
+}
+
+:root {
+  --inchiostro: #000000;
+  --scrivania: #0f3b33;
+  --manila: #d9aa52;
+  --manila-ombra: #b8862f;
+  --carta: #e9ede4;
+  --timbro: #5b3fa6;
+  --segnale: #e0281e;
+  --giallo: #f2b705;
+
+  --cielo: #7cc6d6;
+  --muro: #e9a15b;
+  --persiane: #1f6f5c;
+
+  --macchina: "Special Elite", "Courier New", monospace;
+  --titoli: "Bowlby One", Impact, sans-serif;
+
+  --colonna: 30rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--scrivania);
+  color: var(--inchiostro);
+  font-family: var(--macchina);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+
+button {
+  font: inherit;
+  min-height: 2.75rem;
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 3px solid var(--giallo);
+  outline-offset: 3px;
+}
+
+/* La scrivania: una schermata alla volta, alta quanto lo schermo. */
+.scrivania {
+  min-height: 100dvh;
+  max-width: var(--colonna);
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(120% 80% at 30% 15%, rgb(255 255 255 / 0.07), transparent 60%),
+    var(--scrivania);
+}
+
+/* Un foglio del dossier: carta con le righe e il margine da ufficio. */
+.foglio {
+  position: relative;
+  width: 100%;
+  padding: 2.5rem 1.5rem 2rem 2.75rem;
+  background:
+    linear-gradient(90deg, transparent 1.9rem, rgb(91 63 166 / 0.45) 1.9rem 1.96rem, transparent 1.96rem),
+    repeating-linear-gradient(transparent 0 1.55rem, rgb(91 63 166 / 0.16) 1.55rem 1.6rem),
+    var(--carta);
+  box-shadow: 0.35rem 0.5rem 0 rgb(0 0 0 / 0.35);
+  transform: rotate(-1.2deg);
+}
+
+.foglio h1 {
+  margin: 0 0 0.75rem;
+  font-family: var(--titoli);
+  font-weight: 400;
+  font-size: clamp(2rem, 9vw, 2.75rem);
+  line-height: 1.02;
+  letter-spacing: 0.01em;
+}
+
+.foglio p {
+  margin: 0 0 0.4rem;
+  max-width: 28ch;
+}
+
+/* Timbro d'ufficio: viola di base, rosso con .timbro--segnale. */
+.timbro {
+  display: inline-block;
+  margin: 0 0 1.25rem;
+  padding: 0.2rem 0.7rem 0.1rem;
+  border: 0.2rem solid currentColor;
+  border-radius: 0.3rem;
+  color: var(--timbro);
+  font-family: var(--titoli);
+  font-size: 1.05rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transform: rotate(-6deg);
+  opacity: 0.85;
+}
+
+.timbro--segnale {
+  color: var(--segnale);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

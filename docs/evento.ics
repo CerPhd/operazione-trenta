@@ -1,0 +1,15 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Operazione Trenta//Invito//IT
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:operazione-trenta-20261213@operazione-trenta
+DTSTAMP:20261203T160000Z
+DTSTART:20261213T110000Z
+DTEND:20261213T150000Z
+SUMMARY:Operazione Trenta: pranzo dei 30 anni
+LOCATION:Beef Minimal\, Località Il Porto 13\, 00065 Fiano Romano (RM)
+DESCRIPTION:Missione fallita. Il bersaglio compie 30 anni e tu sei convocato.
+END:VEVENT
+END:VCALENDAR

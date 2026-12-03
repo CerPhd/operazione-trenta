@@ -1,0 +1,40 @@
+// Dati dell'evento e del bersaglio.
+// È l'unico file da toccare per cambiare testi e dati dell'invito.
+// Se cambi data, ora o luogo, aggiorna anche ../evento.ics.
+// I campi lasciati vuoti non vengono mostrati.
+
+export const CONFIG = {
+  bersaglio: {
+    nomeInCodice: "COPPOLA",
+    eta: "29 anni e 364 giorni",
+    ordine: "Non deve arrivare a 30.",
+    // Percorso di una foto vera per il dossier, per esempio "img/ritratto.jpg".
+    // Vuoto = ritratto illustrato. La pagina è pubblica: decidilo tu.
+    foto: "",
+    // Aspetto del personaggio illustrato.
+    aspetto: {
+      pelle: "#E8B48C",
+      capelli: "#2B2118",
+      barba: "corta", // "nessuna" | "corta" | "baffi"
+      coppola: "#7C7F86",
+      gilet: "#23262B",
+    },
+  },
+
+  evento: {
+    titolo: "Operazione Trenta",
+    giorno: "Domenica 13 dicembre 2026",
+    ora: "12:00",
+    luogo: "Beef Minimal",
+    indirizzo: "Località Il Porto 13, 00065 Fiano Romano (RM)",
+    mappa: "https://www.google.com/maps/search/?api=1&query=Beef+Minimal+Fiano+Romano",
+    calendario: "evento.ics",
+  },
+
+  rsvp: {
+    aChi: "",
+    entro: "",
+  },
+
+  dressCode: "",
+};
