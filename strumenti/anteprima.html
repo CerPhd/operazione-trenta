@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Operazione Trenta: anteprima del link</title>
+    <meta name="robots" content="noindex">
+    <style>
+      @font-face {
+        font-family: "Special Elite";
+        src: url("../docs/fonts/special-elite-latin-400-normal.woff2") format("woff2");
+      }
+      @font-face {
+        font-family: "Bowlby One";
+        src: url("../docs/fonts/bowlby-one-latin-400-normal.woff2") format("woff2");
+      }
+      body {
+        margin: 0;
+        padding: 1.5rem;
+        background: #0b2b25;
+        color: #e9ede4;
+        font: 1rem/1.5 "Special Elite", "Courier New", monospace;
+      }
+      h1 {
+        margin: 0 0 0.25rem;
+        font: 400 2rem/1.1 "Bowlby One", Impact, sans-serif;
+      }
+      p {
+        max-width: 60ch;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        max-width: 1200px;
+        height: auto;
+        border: 2px solid #000;
+      }
+      .tasto {
+        display: inline-block;
+        min-height: 44px;
+        padding: 0.6rem 1rem;
+        border: 2px solid #000;
+        background: #f2b705;
+        color: #000;
+        text-decoration: none;
+        box-sizing: border-box;
+      }
+      .tasto:not([href]) {
+        opacity: 0.5;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Anteprima del link</h1>
+    <p>L'immagine che WhatsApp mostra accanto al link (1200 × 630). Si disegna da sola, con i caratteri e la scena del gioco: se cambi il festeggiato o la terrazza, riaprila, scaricala e sostituisci <code>docs/og.jpg</code>.</p>
+    <canvas id="carta" width="1200" height="630" role="img" aria-label="Anteprima: il foglio del dossier Operazione Trenta e il bersaglio visto nel cannocchiale"></canvas>
+    <p><a id="scarica" class="tasto" download="og.jpg">Scarica og.jpg</a> <span id="peso"></span></p>
+
+    <script src="../docs/vendor/gsap.min.js"></script>
+    <script type="module">
+      import { THREE, ottieniRenderer, dimensiona } from "../docs/js/tre.js";
+      import { creaMondo } from "../docs/js/mondo.js";
+      import { CONFIG } from "../docs/js/config.js";
+
+      const W = 1200;
+      const H = 630;
+      const INCHIOSTRO = "#000000";
+      const tela = document.getElementById("carta");
+      const c = tela.getContext("2d");
+      await Promise.all([document.fonts.load('400 80px "Bowlby One"'), document.fonts.load('400 30px "Special Elite"')]).catch(() => {});
+
+      /* ---------- La veduta dal tetto, come nel cannocchiale del gioco ---------- */
+      let veduta = null;
+      const r = ottieniRenderer();
+      if (r) {
+        const m = creaMondo(CONFIG);
+        m.scena.updateMatrixWorld(true);
+        const cam = new THREE.PerspectiveCamera(3.4, 1, 1, 400);
+        cam.position.copy(m.occhioTetto);
+        cam.lookAt(5.12, 1.42, -3.2);
+        dimensiona(520, 520, 2);
+        cam.aspect = 1;
+        cam.updateProjectionMatrix();
+        r.render(m.scena, cam);
+        // si copia subito: la tela 3D non tiene il disegno oltre questo fotogramma
+        veduta = document.createElement("canvas");
+        veduta.width = veduta.height = 1040;
+        veduta.getContext("2d").drawImage(r.domElement, 0, 0, 1040, 1040);
+        m.smonta();
+      }
+
+      /* ---------- La scrivania ---------- */
+      c.fillStyle = "#0f3b33";
+      c.fillRect(0, 0, W, H);
+
+      /* ---------- Il foglio del dossier ---------- */
+      const larga = (testo) => c.measureText(testo).width;
+      // la misura del carattere che fa stare il testo nella larghezza data
+      const adatta = (testo, carattere, largo, massimo) => {
+        c.font = `400 100px ${carattere}`;
+        const px = Math.min(massimo, (100 * largo) / larga(testo));
+        c.font = `400 ${px}px ${carattere}`;
+        return px;
+      };
+      const F = { x: -322, y: -262, w: 644, h: 524, margine: 46 };
+      const utile = F.w - F.margine * 2;
+      const sx = F.x + F.margine;
+      c.save();
+      c.translate(372, 318);
+      c.rotate(-0.035);
+      c.fillStyle = INCHIOSTRO;
+      c.fillRect(F.x + 10, F.y + 12, F.w, F.h);
+      c.fillStyle = "#e9ede4";
+      c.fillRect(F.x, F.y, F.w, F.h);
+      c.strokeStyle = INCHIOSTRO;
+      c.lineWidth = 4;
+      c.strokeRect(F.x, F.y, F.w, F.h);
+
+      c.fillStyle = INCHIOSTRO;
+      c.textBaseline = "alphabetic";
+      c.font = '400 25px "Special Elite"';
+      c.fillText("DOSSIER N. 30  ·  MISSIONE SPECIALE", sx, F.y + 62);
+      c.fillRect(sx, F.y + 78, utile, 3);
+
+      let y = F.y + 78;
+      let px = adatta("OPERAZIONE", '"Bowlby One"', utile, 120);
+      y += 26 + px * 0.74;
+      c.fillText("OPERAZIONE", sx, y);
+      px = adatta("TRENTA", '"Bowlby One"', utile, 180);
+      y += 22 + px * 0.74;
+      c.fillText("TRENTA", sx, y);
+
+      adatta("Agente, hai ricevuto una missione.", '"Special Elite"', utile, 30);
+      y += 62;
+      c.fillText("Agente, hai ricevuto una missione.", sx, y);
+      y += 42;
+      c.fillText("Apri il dossier.", sx, y);
+
+      // il timbro
+      c.save();
+      c.translate(F.x + F.w - 150, F.y + F.h - 70);
+      c.rotate(-0.16);
+      c.font = '400 40px "Bowlby One"';
+      const tw = larga("RISERVATO");
+      c.strokeStyle = c.fillStyle = "#5b3fa6";
+      c.globalAlpha = 0.9;
+      c.lineWidth = 5;
+      c.strokeRect(-tw / 2 - 16, -34, tw + 32, 58);
+      c.fillText("RISERVATO", -tw / 2, 10);
+      c.restore();
+      c.restore();
+
+      /* ---------- Il cannocchiale ---------- */
+      const cx = 928;
+      const cy = 315;
+      const R = 232;
+      c.fillStyle = INCHIOSTRO;
+      c.beginPath();
+      c.arc(cx + 10, cy + 12, R + 20, 0, Math.PI * 2);
+      c.fill();
+      c.save();
+      c.beginPath();
+      c.arc(cx, cy, R, 0, Math.PI * 2);
+      c.clip();
+      if (veduta) c.drawImage(veduta, cx - R, cy - R, R * 2, R * 2);
+      else {
+        c.fillStyle = "#7cc6d6";
+        c.fillRect(cx - R, cy - R, R * 2, R * 2);
+      }
+      // il bordo della lente, un tono più scuro
+      c.strokeStyle = "rgba(0, 0, 0, 0.2)";
+      c.lineWidth = 40;
+      c.beginPath();
+      c.arc(cx, cy, R - 18, 0, Math.PI * 2);
+      c.stroke();
+      c.restore();
+      c.strokeStyle = INCHIOSTRO;
+      c.lineWidth = 22;
+      c.beginPath();
+      c.arc(cx, cy, R + 9, 0, Math.PI * 2);
+      c.stroke();
+      // il reticolo: quattro bracci con le tacche, il centro libero
+      c.lineWidth = 3;
+      c.beginPath();
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        c.moveTo(cx + dx * 46, cy + dy * 46);
+        c.lineTo(cx + dx * R, cy + dy * R);
+        for (let t = 80; t < R - 20; t += 34) {
+          c.moveTo(cx + dx * t - dy * 8, cy + dy * t - dx * 8);
+          c.lineTo(cx + dx * t + dy * 8, cy + dy * t + dx * 8);
+        }
+      }
+      c.stroke();
+      c.fillStyle = "#e0281e";
+      c.beginPath();
+      c.arc(cx, cy, 6, 0, Math.PI * 2);
+      c.fill();
+
+      /* ---------- Da scaricare ---------- */
+      tela.toBlob(
+        (blob) => {
+          const scarica = document.getElementById("scarica");
+          scarica.href = URL.createObjectURL(blob);
+          document.getElementById("peso").textContent = `${Math.round(blob.size / 1024)} KB`;
+          window.__anteprima = { blob };
+        },
+        "image/jpeg",
+        0.88,
+      );
+    </script>
+  </body>
+</html>

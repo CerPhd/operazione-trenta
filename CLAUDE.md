@@ -2,7 +2,7 @@
 
 Invito interattivo per un 30° compleanno a tema spia. È una pagina web che gli invitati aprono dal telefono con un link mandato su WhatsApp: fanno il sicario, la missione fallisce e alla fine compare l'invito. Dura meno di un minuto.
 
-**Stato:** il gioco è completo e giocabile dall'inizio all'invito. Ora si rifinisce. Cosa resta è in `progetto/DA-FARE.md`.
+**Stato:** il gioco è completo, giocabile dall'inizio all'invito e pubblicato su `https://cerphd.github.io/operazione-trenta/` (repository `CerPhd/operazione-trenta`). Ora si rifinisce. Cosa resta è in `progetto/DA-FARE.md`.
 
 ## Leggi prima di scrivere codice
 
@@ -54,6 +54,8 @@ Invito interattivo per un 30° compleanno a tema spia. È una pagina web che gli
 Le versioni esatte sono in `skills-lock.json`.
 
 ## Primo avvio
+
+Già fatto: il repository esiste, GitHub Pages pubblica `main:/docs` e i tag Open Graph in `docs/index.html` hanno l'URL assoluto. I commit usano l'indirizzo noreply di GitHub (`git config user.email` nel repository): niente email personali, la storia è pubblica. Resta qui come promemoria, se servisse rifarlo altrove.
 
 Se il repository remoto non esiste ancora, crealo e pubblica (serve la GitHub CLI collegata all'account del festeggiato):
 
