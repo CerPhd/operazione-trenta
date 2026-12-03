@@ -560,7 +560,7 @@ function pistolaInCodice() {
  * userData: tovagliolo (da far volare via) e bocca (da dove parte il colpo).
  */
 export function vassoioInMano() {
-  const g = gruppo({ p: [0.03, -0.25, -0.62] });
+  const g = gruppo({ p: [0.03, -0.285, -0.62] });
   g.add(oggetto("vassoio", () => oggetti.vassoio(0)));
   g.add(gruppo({ p: [-0.085, 0.016, -0.03] }, oggetto("spritz", oggetti.spritz)));
   const pistola = gruppo({ p: [0.06, 0.02, -0.02], r: [0, 0, PI / 2] }, oggetto("pistola", pistolaInCodice));
