@@ -13,6 +13,7 @@
 ## Fatto
 
 - [x] **Gioco completo:** busta e dossier, scelta, mira dal tetto e da cameriere, sequenza dopo lo sparo, colpo finale, invito con Maps, calendario e "Rigioca".
+- [x] **Da cameriere ci si muove** per la terrazza e si impugna la pistola col mirino ottico (chiesto dal festeggiato).
 - [x] **Grafica 3D con cel shading** (Three.js): generatore di personaggi, terrazza del locale, otto personaggi, palloncini.
 - [x] **Suoni** generati con Web Audio e pulsante per silenziarli.
 - [x] **Voci sostituibili** con modelli `.glb` (`docs/js/modelli.js`, `progetto/MODELLI.md`) e pagina che esporta la scena di riferimento (`strumenti/esporta.html`).
@@ -22,6 +23,7 @@
 
 1. [ ] **Rifinitura** di personaggi, scena e tempi sul parere del festeggiato (il gioco intero viene prima, le rifiniture dopo).
 2. [ ] **Modelli migliori** per personaggi e arredi, se il festeggiato li prepara: vedi `progetto/MODELLI.md` e `progetto/RICERCA-MODELLI.md`.
+   - Idee della ricerca non ancora fatte: pagina "provino" che apre un `.glb` e dice cosa ha riconosciuto (ossa, clip, morph, triangoli); animazioni condivise fra più personaggi (`clipDa`); azione `attesa` distinta da `fermo`.
 3. [ ] **Anteprima WhatsApp:** `og.png` 1200×630 e tag `og:image`.
 4. [ ] **Prove su telefoni veri**, un iPhone e un Android, dentro WhatsApp.
 5. [ ] **Video del colpo** (`colpo.video` in `config.js`), se il festeggiato lo vuole nel sito.

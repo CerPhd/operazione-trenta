@@ -16,7 +16,7 @@ Invito interattivo per un 30° compleanno a tema spia. È una pagina web che gli
 - Il sito è la cartella `docs/` e nient'altro. GitHub Pages pubblica `main:/docs`.
 - Niente build, niente framework, niente motore di gioco: HTML, CSS e moduli JavaScript. Librerie, tutte in `docs/vendor/`: GSAP (variabile globale `gsap`) e Three.js r170 (modulo ES).
 - 3D vero con cel shading: toni netti e contorno d'inchiostro (`docs/js/tre.js`). L'ha chiesto il festeggiato; il finto 2D in SVG è stato scartato.
-- Flusso: busta → scelta (infiltrato da cameriere, oppure dal tetto col fucile) → mira → colpo → invito. La mira si prende in tutti e due i rami.
+- Flusso: busta → scelta (infiltrato da cameriere, oppure dal tetto col fucile) → mira → colpo → invito. La mira si prende in tutti e due i rami. Da cameriere si cammina per la terrazza e si impugna la pistola col mirino ottico; dal tetto si guarda nel cannocchiale del fucile.
 - Prima il telefono: verticale, comandi col pollice, altezza `100dvh`, aree di tocco di almeno 44 px. Deve funzionare nel browser interno di WhatsApp su iPhone e Android.
 - I dati dell'evento stanno solo in `docs/js/config.js`. Se cambi data, ora o luogo, aggiorna anche `docs/evento.ics`.
 - Personaggi e scenografie si disegnano in codice con un generatore parametrico (`docs/js/pupazzo.js`, `docs/js/mondo.js`). Ogni pezzo è sostituibile con un modello `.glb` del festeggiato tramite `docs/js/modelli.js`.

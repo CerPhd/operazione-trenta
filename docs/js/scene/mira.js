@@ -21,18 +21,19 @@ const MODI = {
     pitch: [-0.232, -0.105],
     inizio: [-8.2, 1.45, -2.5], // parte dal cuoco, lontano dal bersaglio
     ondeggio: 0.0011,
-    rinculo: 0.007,
     testo: "Tetto di fronte, 55 metri. Trova il bersaglio: coppola e gilet.",
   },
   cameriere: {
     fov: 52,
+    fovLente: 17, // il mirino ottico della pistola
     velocita: 0.95,
-    yaw: [-1.15, 1.2],
-    pitch: [-0.3, 0.32],
+    passo: 2.0, // metri al secondo camminando
+    giro: 1.7, // radianti al secondo girandosi
+    yaw: null, // ci si gira liberamente
+    pitch: [-0.32, 0.32],
     inizio: [-4.4, 1.4, -2.3],
     ondeggio: 0.006,
-    rinculo: 0.05,
-    testo: "Sei dentro. Nessuno guarda i camerieri. Trova il bersaglio: coppola e gilet.",
+    testo: "Sei dentro. Nessuno guarda i camerieri. Avvicinati al bersaglio, poi prendi la pistola.",
   },
 };
 
@@ -90,30 +91,33 @@ export function monta(palco, { CONFIG, vai, dati }) {
 
   /* ---------- Interfaccia ---------- */
   const lente = h("div", { class: "lente" }, tela3d);
-  const reticolo = modo === "tetto" ? svg("0 0 200 200", RETICOLO_FUCILE, { class: "reticolo reticolo--fucile" }) : svg("0 0 60 60", RETICOLO_MANO, { class: "reticolo reticolo--mano" });
+  const reticolo = svg("0 0 200 200", RETICOLO_FUCILE, { class: "reticolo reticolo--fucile" });
+  const reticoloMano = modo === "cameriere" && svg("0 0 60 60", RETICOLO_MANO, { class: "reticolo reticolo--mano" });
   const etichetta = h("p", { class: "etichetta", hidden: true });
   const freccia = h("div", { class: "freccia", hidden: true, "aria-hidden": "true" }, svg("0 0 24 24", `<path d="M12 2l8 11h-5v9H9v-9H4z" fill="currentColor" stroke="#08080a" stroke-width="1.4" stroke-linejoin="round"/>`));
   const esito = h("p", { class: "esito", hidden: true });
-  const vista = h("div", { class: "vista" }, lente, reticolo, freccia, etichetta, esito);
+  const vista = h("div", { class: "vista" }, lente, reticolo, reticoloMano, freccia, etichetta, esito);
   const didascalia = h("p", { class: "didascalia", "aria-live": "polite" });
   const pomo = h("div", { class: "leva__pomo" });
   const leva = h("div", { class: "leva", role: "group", "aria-label": "Leva per muovere il mirino. Con la tastiera: frecce, e Invio per sparare" }, pomo);
   const spara = h("button", { class: "spara", type: "button", hidden: true }, "Spara");
+  const arma = h("button", { class: "arma", type: "button", hidden: modo === "tetto" }, "Pistola");
   const salta = h("button", { class: "salta", type: "button", hidden: true }, "Salta");
   const fumetto = h("p", { class: "fumetto", hidden: true }, "Cercavi me?");
   const bang = h("p", { class: "bang", hidden: true, "aria-hidden": "true" }, "BANG");
   const crepa = h("div", { class: "crepa", hidden: true, "aria-hidden": "true" }, svg("0 0 100 100", CREPA, { preserveAspectRatio: "xMidYMid slice" }));
   const nero = h("div", { class: "nero" });
-  const root = h("section", { class: `scena scena--mira mira--${modo}` }, vista, didascalia, leva, spara, salta, fumetto, crepa, bang, nero);
+  const root = h("section", { class: `scena scena--mira mira--${modo} ${modo === "tetto" ? "mira--lente" : "mira--piena"}` }, vista, didascalia, leva, arma, spara, salta, fumetto, crepa, bang, nero);
   palco.append(root);
   const s = creaScena(root);
 
   /* ---------- Mondo e camera ---------- */
   const mondo = creaMondo(CONFIG);
   const { scena, bersaglio } = mondo;
-  const occhio = (modo === "tetto" ? mondo.occhioTetto : mondo.occhioCameriere).clone();
   const cam = new THREE.PerspectiveCamera(M.fov, 1, 0.08, 400);
-  cam.position.copy(occhio);
+  cam.position.copy(modo === "tetto" ? mondo.occhioTetto : mondo.occhioCameriere);
+  const occhio = cam.position; // dal tetto resta fermo; il cameriere cammina
+  const altezzaOcchi = cam.position.y;
   scena.add(cam);
   mondo.frondeTetto.visible = modo === "tetto";
   let vassoio = null;
@@ -134,6 +138,10 @@ export function monta(palco, { CONFIG, vai, dati }) {
     pitch: partenza.pitch,
     vy: 0,
     vp: 0,
+    vel: 0, // velocità di cammino
+    passi: 0, // metri percorsi: fa dondolare la veduta
+    lente: modo === "tetto", // si guarda dentro un mirino ottico
+    cambio: false, // sta impugnando o riponendo la pistola
     levaX: 0,
     levaY: 0,
     rinculo: 0,
@@ -154,13 +162,14 @@ export function monta(palco, { CONFIG, vai, dati }) {
     const H = Math.max(1, box.height);
     let w = W;
     let a = H;
-    if (modo === "tetto" && !st.primoPiano) {
+    if (st.lente && !st.primoPiano) {
       const d = Math.round(Math.min(W * 0.86, H * 0.54));
       root.style.setProperty("--d", `${d}px`);
       w = a = d;
     }
     dimensiona(w, a, 2);
     cam.aspect = w / a;
+    cam.fov = st.lente ? M.fovLente || M.fov : M.fov;
     if (st.primoPiano) {
       // inquadratura stretta sul viso: larga circa 70 cm a 1,2 m, qualunque sia lo schermo
       const v = 2 * Math.atan(0.35 / cam.aspect / 1.2);
@@ -260,7 +269,7 @@ export function monta(palco, { CONFIG, vai, dati }) {
     st.aiuto = 1;
     salta.hidden = false;
     gsap.from(salta, { autoAlpha: 0, duration: 0.3 });
-    dici("Un aiuto: segui la freccia.");
+    dici(st.lente ? "Un aiuto: segui la freccia." : "Un aiuto: guarda dove indica la freccia e prendi la pistola.");
   });
   s.dopo(35, () => st.fase === "mira" && (st.aiuto = 2));
 
@@ -275,12 +284,23 @@ export function monta(palco, { CONFIG, vai, dati }) {
 
   /* ---------- Il mirino ---------- */
   function aggiornaMira(dt) {
-    const x = st.levaX + (tasti.has("ArrowRight") ? 1 : 0) - (tasti.has("ArrowLeft") ? 1 : 0);
-    const y = st.levaY + (tasti.has("ArrowDown") ? 1 : 0) - (tasti.has("ArrowUp") ? 1 : 0);
+    // mentre si impugna o si ripone la pistola non ci si muove
+    const x = st.cambio ? 0 : st.levaX + (tasti.has("ArrowRight") ? 1 : 0) - (tasti.has("ArrowLeft") ? 1 : 0);
+    const y = st.cambio ? 0 : st.levaY + (tasti.has("ArrowDown") ? 1 : 0) - (tasti.has("ArrowUp") ? 1 : 0);
     // la leva ha un po' di inerzia: il mirino pesa
     const k = 1 - Math.exp(-dt * 9);
-    st.vy += (x * M.velocita - st.vy) * k;
-    st.vp += (-y * M.velocita - st.vp) * k;
+    if (modo === "cameriere" && !st.lente) {
+      // col vassoio in mano si cammina: la leva gira e fa avanzare
+      st.vy += (x * M.giro - st.vy) * k;
+      st.vp += (0 - st.vp) * k;
+      st.vel += (-y * M.passo - st.vel) * k;
+      cammina(dt);
+    } else {
+      const vel = M.velocita * (M.fovLente ? M.fovLente / M.fov : 1);
+      st.vy += (x * vel - st.vy) * k;
+      st.vp += (-y * vel - st.vp) * k;
+      st.vel = 0;
+    }
     st.yaw += st.vy * dt;
     st.pitch += st.vp * dt;
 
@@ -289,7 +309,7 @@ export function monta(palco, { CONFIG, vai, dati }) {
       st.yaw += (meta.yaw - st.yaw) * Math.min(1, dt * 0.7);
       st.pitch += (meta.pitch - st.pitch) * Math.min(1, dt * 0.7);
     }
-    st.yaw = limita(st.yaw, M.yaw[0], M.yaw[1]);
+    if (M.yaw) st.yaw = limita(st.yaw, M.yaw[0], M.yaw[1]);
     st.pitch = limita(st.pitch, M.pitch[0], M.pitch[1]);
 
     // chi c'è sotto il mirino?
@@ -325,8 +345,10 @@ export function monta(palco, { CONFIG, vai, dati }) {
     }
     etichetta.hidden = !trovato;
     // il pulsante resta un attimo anche se il mirino scappa, così il tocco non va a vuoto
-    if (sulBersaglio && st.daQuanto > 0.1) mostraSpara(true);
+    if (sulBersaglio && st.daQuanto > 0.1 && st.lente && !st.cambio) mostraSpara(true);
     else if (st.perso > 0.3) mostraSpara(false);
+    // a occhio nudo non si spara: se hai il bersaglio davanti (o serve un aiuto) il pulsante della pistola chiama
+    arma.classList.toggle("arma--chiama", !st.lente && (sulBersaglio || st.aiuto > 0));
 
     // freccia d'aiuto verso il bersaglio
     const lontano = Math.hypot(meta.yaw - st.yaw, meta.pitch - st.pitch) > ((cam.fov * PI) / 180) * 0.3;
@@ -334,12 +356,104 @@ export function monta(palco, { CONFIG, vai, dati }) {
     if (!freccia.hidden) freccia.style.setProperty("--giro", `${Math.atan2(meta.yaw - st.yaw, meta.pitch - st.pitch)}rad`);
   }
 
+  /* Il cameriere cammina: avanti lungo lo sguardo, senza attraversare tavoli e invitati. */
+  function cammina(dt) {
+    if (Math.abs(st.vel) < 0.01) return;
+    const passo = st.vel * dt;
+    let x = occhio.x + Math.sin(st.yaw) * passo;
+    let z = occhio.z - Math.cos(st.yaw) * passo;
+    for (const [ox, oz, r] of mondo.ostacoli) {
+      const dx = x - ox;
+      const dz = z - oz;
+      const d = Math.hypot(dx, dz);
+      const minimo = r + 0.35;
+      if (d < minimo && d > 0.0001) {
+        x = ox + (dx / d) * minimo;
+        z = oz + (dz / d) * minimo;
+      }
+    }
+    occhio.x = limita(x, mondo.recinto.x[0], mondo.recinto.x[1]);
+    occhio.z = limita(z, mondo.recinto.z[0], mondo.recinto.z[1]);
+    st.passi += Math.abs(passo);
+  }
+
+  /* C'è posto per una persona a un passo da te, guardando in quella direzione? */
+  function spazioDavanti(yaw) {
+    const { x: bx, z: bz } = mondo.recinto;
+    for (const d of [0.6, 1.2, 1.7]) {
+      const x = occhio.x + Math.sin(yaw) * d;
+      const z = occhio.z - Math.cos(yaw) * d;
+      if (x < bx[0] || x > bx[1] || z < bz[0] || z > bz[1]) return false;
+      for (const [ox, oz, r] of mondo.ostacoli) if (Math.hypot(x - ox, z - oz) < r + 0.25) return false;
+    }
+    return true;
+  }
+
+  /* Prendere o riporre la pistola: sale all'occhio e la veduta diventa il suo mirino ottico. */
+  function impugna(su) {
+    if (st.fase !== "mira" || st.cambio || !vassoio || su === st.lente) return;
+    st.cambio = true;
+    suoni.scatto();
+    const { pistola, tovagliolo, inMano, inVista } = vassoio.userData;
+    const scambia = () => {
+      st.lente = su;
+      st.vel = 0;
+      root.classList.toggle("mira--lente", su);
+      root.classList.toggle("mira--piena", !su);
+      vassoio.visible = !su;
+      arma.textContent = su ? "Riponi" : "Pistola";
+      mostraSpara(false);
+      misura();
+    };
+    const tl = s.tl();
+    if (su) {
+      if (tovagliolo.visible) {
+        suoni.carta_gira();
+        gsap.to(tovagliolo.position, { y: 0.5, x: 0.3, duration: 0.4, ease: "power2.out" });
+        gsap.to(tovagliolo.rotation, { z: -2.4, x: 1.2, duration: 0.4, onComplete: () => (tovagliolo.visible = false) });
+      }
+      // primo tempo: la pistola si alza dal vassoio e si fa vedere di profilo, col suo mirino ottico
+      tl.to(pistola.position, { x: inVista.x, y: inVista.y, z: inVista.z, duration: 0.3, ease: "back.out(1.5)" }, 0)
+        .to(pistola.rotation, { z: 0, y: inVista.giro, duration: 0.3, ease: "power2.out" }, 0)
+        // secondo tempo: sale all'occhio
+        .to(pistola.position, { x: inMano.x, y: inMano.y, z: inMano.z, duration: 0.2, ease: "power2.in" }, 0.72)
+        .to(pistola.rotation, { y: 0, duration: 0.2, ease: "power2.in" }, 0.72)
+        .to(nero, { autoAlpha: 1, duration: 0.1 }, 0.86)
+        .call(scambia)
+        .to(nero, { autoAlpha: 0, duration: 0.14 })
+        .call(() => {
+          st.cambio = false;
+          dici("Mirino ottico. Trova coppola e gilet, poi spara.");
+        });
+    } else {
+      tl.to(nero, { autoAlpha: 1, duration: 0.1 })
+        .call(() => {
+          scambia();
+          posaPistola();
+        })
+        .to(nero, { autoAlpha: 0, duration: 0.14 })
+        .call(() => (st.cambio = false));
+    }
+  }
+  function posaPistola() {
+    const { pistola, riposo } = vassoio.userData;
+    pistola.position.set(riposo.x, riposo.y, riposo.z);
+    pistola.rotation.set(0, 0, riposo.giro);
+  }
+  s.su(arma, "click", () => impugna(!st.lente));
+
   function puntaCamera() {
     const fermoImmagine = ridotto() || st.fase !== "mira";
     const a = fermoImmagine ? 0 : M.ondeggio;
     const yaw = st.yaw + Math.sin(st.tempo * 0.9) * a + Math.sin(st.tempo * 2.3) * a * 0.35;
     const pitch = st.pitch + st.rinculo + Math.sin(st.tempo * 1.3 + 1) * a * 0.8;
     const c = Math.cos(pitch);
+    if (modo === "cameriere") {
+      // il passo fa dondolare la veduta e il vassoio
+      const su = fermoImmagine ? 0 : Math.sin(st.passi * 7) * 0.022 * Math.min(1, Math.abs(st.vel));
+      cam.position.y = altezzaOcchi + su;
+      if (vassoio) vassoio.rotation.z = Math.sin(st.passi * 3.5) * 0.03 * Math.min(1, Math.abs(st.vel));
+    }
     tmp.set(Math.sin(yaw) * c, Math.sin(pitch), -Math.cos(yaw) * c).add(cam.position);
     cam.lookAt(tmp);
   }
@@ -387,6 +501,7 @@ export function monta(palco, { CONFIG, vai, dati }) {
     root.classList.remove("mira--bersaglio", "mira--civile");
     root.classList.add("mira--regia");
     salta.hidden = false;
+    arma.hidden = true;
     gsap.to(leva, { autoAlpha: 0, duration: 0.2 });
     mondo.fermaCicli();
 
@@ -395,17 +510,7 @@ export function monta(palco, { CONFIG, vai, dati }) {
     lampo(vista, { forza: 0.75, durata: 0.16 });
     tremolio(vista, modo === "tetto" ? 0.75 : 0.6);
     fermo(0.07);
-    gsap.timeline().to(st, { rinculo: M.rinculo, duration: 0.05, ease: "power2.out" }).to(st, { rinculo: 0, duration: 0.5, ease: "elastic.out(1, 0.45)" });
-    if (vassoio) {
-      const t = vassoio.userData.tovagliolo;
-      gsap.to(t.position, { y: 0.5, x: 0.3, duration: 0.5, ease: "power2.out" });
-      gsap.to(t.rotation, { z: -2.4, x: 1.2, duration: 0.5 });
-      gsap.to(t.scale, { x: 0.001, y: 0.001, z: 0.001, duration: 0.15, delay: 0.4 });
-      const vampa = pezzo(geo.sfera(8), piatto("#fff3b0"), { s: [0.035, 0.035, 0.06] }, false);
-      vassoio.userData.bocca.add(vampa);
-      gsap.to(vampa.scale, { x: 0.001, y: 0.001, z: 0.001, duration: 0.09, delay: 0.04, onComplete: () => vampa.removeFromParent() });
-      gsap.fromTo(vassoio.position, { z: -0.58 }, { z: -0.62, duration: 0.35, ease: "elastic.out(1, 0.5)" });
-    }
+    gsap.timeline().to(st, { rinculo: cam.fov * 0.0017, duration: 0.05, ease: "power2.out" }).to(st, { rinculo: 0, duration: 0.5, ease: "elastic.out(1, 0.45)" });
 
     // lui si china proprio adesso
     bersaglio.espressione("sorpreso");
@@ -458,8 +563,8 @@ export function monta(palco, { CONFIG, vai, dati }) {
         dici("Bersaglio perso.");
       })
       // il mirino lo cerca, inutilmente
-      .to(st, { yaw: `-=${M.fov * 0.004}`, duration: 0.5, ease: "sine.inOut" }, ">0.2")
-      .to(st, { yaw: `+=${M.fov * 0.008}`, duration: 0.7, ease: "sine.inOut" })
+      .to(st, { yaw: `-=${cam.fov * 0.004}`, duration: 0.5, ease: "sine.inOut" }, ">0.2")
+      .to(st, { yaw: `+=${cam.fov * 0.008}`, duration: 0.7, ease: "sine.inOut" })
       .call(() => suoni.passo())
       .call(() => suoni.passo(), null, ">0.28")
       .to(nero, { autoAlpha: 1, duration: 0.14 }, ">0.2")
@@ -472,6 +577,22 @@ export function monta(palco, { CONFIG, vai, dati }) {
   let bottiglia = null;
   function primoPiano() {
     st.primoPiano = true;
+    st.lente = false;
+    if (vassoio) {
+      // di nuovo a occhio nudo: il vassoio torna davanti, con la pistola posata sopra
+      posaPistola();
+      vassoio.visible = true;
+    }
+    cam.position.y = altezzaOcchi;
+    if (modo === "cameriere") {
+      // chi cammina può essersi fermato contro un muro o un tavolo: ci si gira finché davanti c'è posto
+      for (const giro of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.2, -2.2, PI]) {
+        if (spazioDavanti(st.yaw + giro)) {
+          st.yaw += giro;
+          break;
+        }
+      }
+    }
     st.pitch = 0;
     st.rinculo = 0;
     root.classList.add("mira--primo-piano");
@@ -581,7 +702,7 @@ export function monta(palco, { CONFIG, vai, dati }) {
   }
 
   // per le prove da console: index.html?scena=tetto
-  if (new URLSearchParams(location.search).has("scena")) window.__op30 = { st, fuoco, mondo, cam, angoli, primoPiano, cercaviMe, colpo };
+  if (new URLSearchParams(location.search).has("scena")) window.__op30 = { st, fuoco, mondo, cam, angoli, primoPiano, cercaviMe, colpo, impugna, avanza: (dt) => (aggiornaMira(dt), puntaCamera(), r.render(scena, cam)) };
 
   s.allaFine(() => {
     mondo.smonta();

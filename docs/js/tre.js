@@ -115,6 +115,7 @@ export function toonDa(m) {
     opacity: m.opacity,
     alphaTest: m.alphaTest,
     side: m.side,
+    depthWrite: m.depthWrite,
     vertexColors: m.vertexColors,
   });
 }
@@ -130,7 +131,10 @@ export function vesti(oggetto, { stile = "toon", contorno = true } = {}) {
     if (stile !== "originale") {
       n.material = Array.isArray(n.material) ? n.material.map(toonDa) : toonDa(n.material);
     }
-    if (!contorno || !n.geometry.attributes.normal) continue;
+    if (!n.geometry.attributes.normal) n.geometry.computeVertexNormals();
+    // niente bordo su trasparenze, ritagli e carte a due facce (ciglia, capelli a ciocche): diventerebbero sagome nere
+    const mat = [].concat(n.material);
+    if (!contorno || mat.some((m) => m.transparent || m.alphaTest > 0 || m.side === THREE.DoubleSide)) continue;
     let c;
     if (n.isSkinnedMesh) {
       c = new THREE.SkinnedMesh(n.geometry, matContornoOssa);

@@ -637,7 +637,7 @@ button {
 }
 
 /* Dal tetto: la veduta è la lente tonda del cannocchiale. */
-.mira--tetto .lente {
+.mira--lente .lente {
   inset: auto;
   left: 50%;
   top: calc(5.2rem + var(--sicuro-su) + (100dvh - 5.2rem - 11rem - var(--d)) * 0.3);
@@ -650,7 +650,7 @@ button {
     0 0 0 0.75rem #1d3a33,
     0 0 0 0.95rem #0b1512;
 }
-.mira--tetto .lente::after {
+.mira--lente .lente::after {
   /* il bordo scuro della lente */
   content: "";
   position: absolute;
@@ -659,33 +659,38 @@ button {
   box-shadow: inset 0 0 1.6rem 0.5rem rgb(0 0 0 / 0.6);
   pointer-events: none;
 }
-.mira--tetto .reticolo,
-.mira--tetto .freccia,
-.mira--tetto .etichetta,
-.mira--tetto .esito {
+.mira--lente .reticolo,
+.mira--lente .freccia,
+.mira--lente .etichetta,
+.mira--lente .esito {
   --cy: calc(5.2rem + var(--sicuro-su) + (100dvh - 5.2rem - 11rem - var(--d)) * 0.3 + var(--d) / 2);
 }
-.mira--tetto .reticolo {
+.mira--lente .reticolo {
   left: 50%;
   top: var(--cy);
   width: var(--d);
   height: var(--d);
   margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2);
 }
-.mira--tetto .freccia {
+.mira--lente .freccia {
   left: 50%;
   top: var(--cy);
   --raggio: calc(var(--d) * 0.36);
 }
-.mira--tetto .etichetta {
+.mira--lente .etichetta {
   top: calc(var(--cy) + var(--d) * 0.27);
 }
-.mira--tetto .esito {
+.mira--lente .esito {
   top: calc(var(--cy) + var(--d) * 0.24);
 }
 
-/* Da cameriere: la veduta riempie lo schermo, il mirino è piccolo. */
-.mira--cameriere .reticolo {
+/* Da cameriere, col vassoio in mano: la veduta riempie lo schermo, il mirino è piccolo.
+   Quando impugna la pistola la veduta diventa la lente del suo mirino ottico (.mira--lente). */
+.mira--piena .reticolo--fucile,
+.mira--lente .reticolo--mano {
+  display: none;
+}
+.mira--piena .reticolo--mano {
   left: 50%;
   top: 50%;
   width: 3.4rem;
@@ -693,21 +698,21 @@ button {
   margin: -1.7rem 0 0 -1.7rem;
   color: #fff;
 }
-.mira--cameriere.mira--bersaglio .reticolo {
+.mira--piena.mira--bersaglio .reticolo {
   color: var(--segnale);
 }
-.mira--cameriere.mira--civile .reticolo {
+.mira--piena.mira--civile .reticolo {
   color: var(--giallo);
 }
-.mira--cameriere .freccia {
+.mira--piena .freccia {
   left: 50%;
   top: 50%;
   --raggio: 5.5rem;
 }
-.mira--cameriere .etichetta {
+.mira--piena .etichetta {
   top: calc(50% + 2.3rem);
 }
-.mira--cameriere .esito {
+.mira--piena .esito {
   top: calc(50% + 3rem);
 }
 
@@ -763,6 +768,43 @@ button {
   transform: translateY(0.25rem);
   box-shadow: 0 0.15rem 0 var(--inchiostro);
 }
+/* Prendi o riponi la pistola: sopra il pulsante di sparo. */
+.arma {
+  position: absolute;
+  z-index: 6;
+  right: 1.6rem;
+  bottom: calc(9.4rem + var(--sicuro-giu));
+  min-width: 5.6rem;
+  min-height: 3rem;
+  padding: 0.6rem 0.8rem 0.45rem;
+  border: 0.18rem solid var(--inchiostro);
+  border-radius: 0.3rem;
+  background: var(--giallo);
+  color: var(--inchiostro);
+  font-family: var(--macchina);
+  font-size: 0.95rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow: 0 0.28rem 0 var(--inchiostro);
+  cursor: pointer;
+}
+.arma:active {
+  transform: translateY(0.18rem);
+  box-shadow: 0 0.1rem 0 var(--inchiostro);
+}
+.mira--piena .arma {
+  bottom: calc(2.6rem + var(--sicuro-giu));
+}
+.arma--chiama {
+  animation: chiama 0.9s ease-in-out infinite;
+}
+@keyframes chiama {
+  50% {
+    scale: 1.09;
+    box-shadow: 0 0.28rem 0 var(--inchiostro), 0 0 0 0.3rem rgb(242 183 5 / 0.45);
+  }
+}
+
 .salta {
   position: absolute;
   z-index: 12;

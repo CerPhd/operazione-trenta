@@ -521,6 +521,18 @@ export function creaMondo(CONFIG) {
     }
   }
 
+  // Dove non si passa camminando: [x, z, raggio]. E i bordi della terrazza.
+  const ostacoli = [
+    [-4.9, -3.9, 0.55], [-2.2, -3.4, 0.5], [0.9, -3.7, 0.55], [3.0, -0.2, 0.47], [-5.6, -0.3, 0.5], // tavoli
+    [-7.6, -5.5, 0.3], [-0.9, -5.5, 0.3], [4.9, -5.5, 0.3], [11.4, -5.4, 0.3], [8.9, -0.9, 0.3], [-10.6, 0.5, 0.3], // vasi
+    [-9.2, -3.0, 0.9], [6.0, -3.5, 0.55], [7.0, -3.5, 0.55], [6.7, -2.85, 0.3], // griglia, tavolo della torta, regalo
+    [11, -0.5, 0.15], [-3.4, -3.35, 0.1], [7.4, -3.35, 0.1], // pali
+  ];
+  for (const [nome, a] of Object.entries(tutti)) {
+    if (nome !== "borsalino") ostacoli.push([a.radice.position.x, a.radice.position.z, 0.45]);
+  }
+  const recinto = { x: [-11, 13.8], z: [-5.2, 5.0] };
+
   function smonta() {
     fermaCicli();
     for (const a of Object.values(tutti)) a.ferma();
@@ -539,6 +551,8 @@ export function creaMondo(CONFIG) {
     fermaCicli,
     aggiorna,
     smonta,
+    ostacoli,
+    recinto,
     colori: C,
   };
 }
@@ -546,18 +560,27 @@ export function creaMondo(CONFIG) {
 /* ---------- In mano al giocatore ---------- */
 
 function pistolaInCodice() {
+  // punta verso -z; origine sopra l'impugnatura
   const g = gruppo();
   const nero = toon("#23262b");
+  const acciaio = toon("#3a3d45");
   g.add(pezzo(geo.scatola(0.03, 0.036, 0.13), nero, { p: [0, 0.02, 0] }));
   g.add(pezzo(geo.scatola(0.028, 0.08, 0.036), nero, { p: [0, -0.02, 0.05], r: [0.25, 0, 0] }));
-  g.add(pezzo(geo.cilindro(0.015, 0.015, 0.12, 10), toon("#3a3d45"), { p: [0, 0.024, -0.12], r: [PI / 2, 0, 0] }));
+  // silenziatore
+  g.add(pezzo(geo.cilindro(0.015, 0.015, 0.12, 10), acciaio, { p: [0, 0.024, -0.12], r: [PI / 2, 0, 0] }));
+  // mirino ottico: tubo, campana davanti, oculare dietro, due anelli
+  g.add(pezzo(geo.cilindro(0.011, 0.011, 0.11, 10), nero, { p: [0, 0.062, -0.005], r: [PI / 2, 0, 0] }));
+  g.add(pezzo(geo.cilindro(0.013, 0.017, 0.035, 12), nero, { p: [0, 0.062, -0.07], r: [PI / 2, 0, 0] }));
+  g.add(pezzo(geo.cilindro(0.014, 0.012, 0.025, 12), nero, { p: [0, 0.062, 0.06], r: [PI / 2, 0, 0] }));
+  g.add(pezzo(geo.cilindro(0.0125, 0.0125, 0.003, 12), piatto("#7cc6d6"), { p: [0, 0.062, -0.088], r: [PI / 2, 0, 0] }, false));
+  for (const z of [-0.035, 0.03]) g.add(pezzo(geo.scatola(0.012, 0.022, 0.012), acciaio, { p: [0, 0.046, z] }, false));
   return g;
 }
 
 /**
  * Il vassoio che l'infiltrato tiene davanti a sé: va attaccato alla camera.
  * Sopra ci sono uno spritz e la pistola col silenziatore, nascosta dal tovagliolo.
- * userData: tovagliolo (da far volare via) e bocca (da dove parte il colpo).
+ * userData: tovagliolo (da far volare via), pistola (col mirino ottico) e bocca (da dove parte il colpo).
  */
 export function vassoioInMano() {
   const g = gruppo({ p: [0.03, -0.285, -0.62] });
@@ -574,5 +597,11 @@ export function vassoioInMano() {
   g.add(bocca);
   g.userData.tovagliolo = tovagliolo;
   g.userData.bocca = bocca;
+  g.userData.pistola = pistola;
+  // dove sta la pistola sul vassoio e dove sale quando la si impugna (coordinate del vassoio)
+  g.userData.riposo = { x: 0.06, y: 0.02, z: -0.02, giro: PI / 2 };
+  // prima si fa vedere di profilo, a mezz'aria; poi sale all'occhio
+  g.userData.inVista = { x: -0.07, y: 0.22, z: -0.04, giro: -1.05 };
+  g.userData.inMano = { x: -0.03, y: 0.19, z: 0.27, giro: 0 };
   return g;
 }

@@ -51,14 +51,17 @@ Lo stesso motore per i due rami:
 
 | | Dal tetto | Da cameriere |
 |---|---|---|
-| Punto di vista | (2, 13, 52), campo visivo 4,2° | (0,6, 1,62, 2,6), campo visivo 52° |
-| Sullo schermo | Lente tonda del cannocchiale, reticolo con le tacche | Prima persona a tutto schermo, vassoio in mano (spritz e pistola sotto il tovagliolo), mirino piccolo |
+| Punto di vista | (2, 13, 52), fermo, campo visivo 4,2° | Parte da (0,6, 1,62, 2,6) e **cammina** per la terrazza, campo visivo 52° |
+| Sullo schermo | Lente tonda del cannocchiale, reticolo con le tacche | Prima persona a tutto schermo, vassoio in mano (spritz e pistola sotto il tovagliolo), mirino piccolo. Con la pistola impugnata: la lente del suo mirino ottico (campo visivo 17°) |
+
+**Da cameriere ci si muove** (chiesto dal festeggiato). Col vassoio in mano la leva fa camminare: avanti e indietro, e a destra e sinistra ci si gira; trascinando sulla veduta ci si guarda intorno. Tavoli, vasi, invitati e bordi della terrazza fermano il passo (`ostacoli` e `recinto` in `mondo.js`). Il pulsante **Pistola** toglie il tovagliolo e fa impugnare la pistola, che ha **silenziatore e mirino ottico**: la si vede di profilo per un attimo, poi sale all'occhio e la veduta diventa la sua lente. Con la pistola impugnata non si cammina: la leva sposta la mira. **Riponi** la rimette sul vassoio. Si spara solo guardando nel mirino ottico; a occhio nudo, col bersaglio davanti, è il pulsante Pistola a richiamare l'attenzione.
 
 - Comandi: leva in basso a sinistra (con un po' di inerzia), oppure trascinare sulla veduta, oppure frecce della tastiera.
 - Il mirino ondeggia leggermente (respiro). Con "riduci movimento" resta fermo.
 - Sotto il mirino compare un'etichetta: "Civile" (gialla) o "Bersaglio" (rossa, e il reticolo diventa rosso).
 - Il pulsante **Spara** compare solo sul bersaglio e resta ancora 0,3 secondi se il mirino scappa.
 - Si parte lontano dal bersaglio. **Dopo 15 secondi** compaiono una freccia verso il bersaglio e il pulsante "Salta". **Dopo 35 secondi** la mano viene guidata piano verso il bersaglio.
+- Per il primo piano finale serve un passo libero davanti a chi guarda: se il cameriere si è fermato contro un muro o un tavolo, durante il buio la veduta si gira verso lo spazio aperto.
 
 ### 4. Dopo lo sparo (stesso file)
 
@@ -106,6 +109,6 @@ Messaggio suggerito:
 - Dal link all'invito in meno di un minuto, per tutti e tre i piani.
 - Giocabile con una mano su uno schermo 360×640.
 - Nessun errore in console. Nessuna richiesta a domini esterni.
-- Peso totale della pagina sotto 1 MB.
+- Peso: senza modelli esterni la pagina pesa circa 1,2 MB su disco (Three.js da solo ne vale 0,7) e meno di 0,5 MB trasferiti con la compressione di GitHub Pages. Con i modelli `.glb` del festeggiato il tetto è 3 MB in più in tutto (vedi `MODELLI.md`).
 - Con audio spento e con "riduci movimento" attivo si arriva comunque all'invito.
 - "Apri in Maps" e "Aggiungi al calendario" funzionano su iPhone e Android.

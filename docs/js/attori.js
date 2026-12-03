@@ -16,6 +16,9 @@ const caricati = new Map(); // "gruppo/nome" -> { scena, clip, voce }
 let clona = (o) => o.clone(true);
 let promessa = null;
 
+/** Aspetta una promessa al massimo `ms`: un modello lento non deve bloccare il gioco. */
+const entro = (promessa, ms) => Promise.race([promessa, new Promise((_, no) => setTimeout(() => no(new Error("tempo scaduto")), ms))]);
+
 const voceDi = (gruppoNome, nome) => {
   const v = MODELLI[gruppoNome] && MODELLI[gruppoNome][nome];
   if (!v) return null;
@@ -42,7 +45,11 @@ export function caricaModelli() {
       await Promise.all(
         lista.map(async ([chiave, voce, g]) => {
           try {
-            const gltf = await loader.loadAsync(new URL(voce.file, base).href);
+            const gltf = await entro(loader.loadAsync(new URL(voce.file, base).href), 8000);
+            // luci e camere del programma 3D non servono: la scena ha le sue
+            const via = [];
+            gltf.scene.traverse((n) => (n.isLight || n.isCamera) && via.push(n));
+            for (const n of via) n.removeFromParent();
             // i personaggi hanno il bordo anche se il file ha spigoli vivi; la scenografia intera no
             vesti(gltf.scene, { stile: voce.stile, contorno: voce.contorno ?? g !== "scena" });
             caricati.set(chiave, { scena: gltf.scene, clip: gltf.animations || [], voce });
@@ -62,15 +69,18 @@ export function caricaModelli() {
 const scatola = new THREE.Box3();
 const misura = new THREE.Vector3();
 
-/** Una copia del modello, scalata e girata come dice la sua voce. */
-function copia(chiave) {
+/** Una copia del modello, scalata e girata come dice la sua voce. `aTerra` lo appoggia con i piedi a y = 0. */
+function copia(chiave, aTerra = false) {
   const c = caricati.get(chiave);
   if (!c) return null;
   const { voce } = c;
   const modello = clona(c.scena);
   // il bordo segue gli stessi morph della mesh che contorna
   modello.traverse((n) => {
-    if (n.userData.contorno && n.parent && n.parent.morphTargetInfluences) n.morphTargetInfluences = n.parent.morphTargetInfluences;
+    if (!n.userData.contorno || !n.parent) return;
+    if (n.parent.morphTargetInfluences) n.morphTargetInfluences = n.parent.morphTargetInfluences;
+    // e usa lo stesso scheletro, non una copia
+    if (n.isSkinnedMesh && n.parent.isSkinnedMesh) n.bind(n.parent.skeleton, n.parent.bindMatrix);
   });
   const involucro = gruppo({}, modello);
   modello.updateMatrixWorld(true);
@@ -79,8 +89,8 @@ function copia(chiave) {
   let scala = voce.scala || 1;
   if (voce.altezza && misura.y > 0) {
     scala *= voce.altezza / misura.y;
-    // appoggia a terra e centra
-    modello.position.set(-(scatola.min.x + scatola.max.x) / 2, -scatola.min.y, -(scatola.min.z + scatola.max.z) / 2);
+    // solo i personaggi vengono appoggiati a terra; l'origine in x e z resta quella del file
+    if (aTerra) modello.position.y -= scatola.min.y;
   }
   involucro.scale.setScalar(scala);
   involucro.rotation.y = voce.giraY || 0;
@@ -103,35 +113,80 @@ export function oggetto(nome, crea) {
 
 /* ---------- Ricerca di ossa, clip e morph con i nomi più comuni ---------- */
 
+// GLTFLoader ripulisce i nomi ("mixamorig:Head" diventa "mixamorigHead"): quello vero resta in userData.name.
+const nomeVero = (n) => (n.userData && n.userData.name) || n.name;
+// "mixamorigRightHand" -> "mixamorig_Right_Hand": così le parole si riconoscono anche in camelCase
+const aParole = (nome) => nome.replace(/([a-z0-9])([A-Z])/g, "$1_$2");
+const pulito = (nome) => nome.replace(/\s/g, "_").replace(/[[\].:/]/g, "");
+
 const OSSA = {
-  testa: /(^|[^a-z])head$/i,
-  manoDx: /(right_?hand|r_?hand|hand_?r)$/i,
-  manoSx: /(left_?hand|l_?hand|hand_?l)$/i,
+  testa: /(^|[^a-z])(head([._-]?[xm])?|testa)$/i,
+  manoDx: /(^|[^a-z])(right[._ -]?hand|r[._ -]?hand|hand[._ -]?r|wrist[._ -]?r|mano[._ -]?dx)$/i,
+  manoSx: /(^|[^a-z])(left[._ -]?hand|l[._ -]?hand|hand[._ -]?l|wrist[._ -]?l|mano[._ -]?sx)$/i,
 };
-const CLIP = {
-  fermo: /idle|fermo|stand/i,
-  schiva: /crouch|duck|schiva|dodge/i,
-  rialzati: /standup|stand_up|rialza/i,
-  cammina: /walk|cammina/i,
-  punta: /aim|point|punta|shoot/i,
-  spavento: /scare|fear|jump|spavento|surprise/i,
-};
-const MORPH = {
-  sorriso: /smile|happy|sorriso/i,
-  sorpreso: /surpris|sorpres/i,
-  aggrottato: /angry|frown|aggrott/i,
-  ghigno: /smirk|ghigno|angry/i,
-  beato: /blink|closed|beato|sleep/i,
-};
+// ossa di servizio dei rig (IK, meccanismi): non sono quelle che muovono la mesh
+const DI_SERVIZIO = /^(ik|mch|org)[-_.]/i;
 
 function trovaOsso(modello, nome, voce) {
   const voluto = voce.ossa && voce.ossa[nome];
   let trovato = null;
   modello.traverse((n) => {
     if (trovato) return;
-    if (voluto ? n.name === voluto || n.name === voluto.replace(/[\s.:[\]/]/g, "") : n.isBone && OSSA[nome].test(n.name.replace(/[.\s]/g, "_"))) trovato = n;
+    const vero = nomeVero(n);
+    if (voluto) {
+      if (n.name === voluto || vero === voluto || n.name === pulito(voluto)) trovato = n;
+    } else if (n.isBone && !DI_SERVIZIO.test(vero) && OSSA[nome].test(aParole(vero))) trovato = n;
   });
+  if (voluto && !trovato) console.warn(`Osso "${voluto}" non trovato in "${voce.file}".`);
   return trovato;
+}
+
+// Per ogni azione: le parole che la indicano (in ordine di preferenza) e quelle che la escludono.
+const CLIP = {
+  fermo: { si: [/idle|fermo|attesa/i], no: /crouch|walk|run|jog|aim|sit|melee|block|jump|combat|sword|gun|rifle|pistol|attack|[12]h/i },
+  schiva: { si: [/crouch|duck|schiva/i, /dodge/i], no: /idle|walk|loop|stand|to[\s_-]?stand/i },
+  rialzati: { si: [/stand(ing)?[\s_-]?up|get[\s_-]?up|to[\s_-]?stand|rise|rialza/i], no: /sit|chair/i },
+  // esce di scena a 3 metri al secondo: una corsetta rende meglio di una camminata
+  cammina: { si: [/jog|run|corsa|corre/i, /walk|cammina/i], no: /crouch|back|strafe|left|right|turn|jump|start|stop/i },
+  punta: { si: [/aim|punta/i, /point|shoot/i], no: /disappoint|idle|walk|run/i },
+  spavento: { si: [/scare|fear|spavento|surpris/i, /jump/i], no: /idle|walk|run|long/i },
+};
+
+/** La clip per un'azione: il nome scritto nella voce, oppure la più adatta tra quelle del file. */
+function trovaClip(clipDelFile, azione, voce) {
+  const voluto = voce.clip && voce.clip[azione];
+  if (voluto) {
+    const c = clipDelFile.find((x) => x.name === voluto);
+    if (!c) console.warn(`Clip "${voluto}" non trovata in "${voce.file}". Ci sono: ${clipDelFile.map((x) => x.name).join(", ")}`);
+    return c || null;
+  }
+  const { si, no } = CLIP[azione];
+  for (const parola of si) {
+    const adatte = clipDelFile.filter((c) => parola.test(c.name) && !no.test(c.name));
+    // tra più candidate vince il nome più corto: è quello più vicino alla parola nuda
+    if (adatte.length) return adatte.sort((x, y) => x.name.length - y.name.length)[0];
+  }
+  return null;
+}
+
+const MORPH = {
+  sorriso: /smile|happy|joy|fun|sorriso/i,
+  sorpreso: /surpris|sorpres/i,
+  aggrottato: /angry|brow_?down|aggrott/i,
+  ghigno: /smirk|ghigno|angry|brow_?down/i,
+  beato: /blink|close|beato|sleep/i,
+};
+
+/** Per una mesh con i morph: quali indici accendere per ogni espressione (anche più di uno, es. sinistra e destra). */
+function mappaMorph(n, voce) {
+  const mappa = {};
+  const nomi = Object.keys(n.morphTargetDictionary);
+  for (const espr of Object.keys(MORPH)) {
+    const voluto = voce.morph && voce.morph[espr];
+    const scelti = voluto != null ? [].concat(voluto) : nomi.filter((m) => MORPH[espr].test(m));
+    mappa[espr] = scelti.map((m) => n.morphTargetDictionary[m]).filter((i) => i != null);
+  }
+  return mappa;
 }
 
 /* ---------- L'attore ---------- */
@@ -150,7 +205,7 @@ const q2 = new THREE.Quaternion();
  * impugna(lato, oggetto, { segueBraccio }), punti(), testaMondo(v), aggiorna(dt), ferma().
  */
 export function creaAttore(nome, opzioni = {}, cicloInCodice = null) {
-  const modello = copia(`personaggi/${nome}`);
+  const modello = copia(`personaggi/${nome}`, true);
   return modello ? attoreModello(nome, modello, opzioni) : attoreInCodice(nome, opzioni, cicloInCodice);
 }
 
@@ -292,22 +347,41 @@ function attoreModello(nome, modello, opzioni) {
   const clipDelFile = modello.userData.clip || [];
   const mixer = clipDelFile.length ? new THREE.AnimationMixer(modello) : null;
   const azioniClip = {};
-  for (const chiave of Object.keys(CLIP)) {
-    const voluto = voce.clip && voce.clip[chiave];
-    const clip = voluto ? clipDelFile.find((c) => c.name === voluto) : clipDelFile.find((c) => CLIP[chiave].test(c.name));
-    if (clip && mixer) azioniClip[chiave] = mixer.clipAction(clip);
+  if (mixer) {
+    for (const azione of Object.keys(CLIP)) {
+      const clip = trovaClip(clipDelFile, azione, voce);
+      if (clip) azioniClip[azione] = mixer.clipAction(clip);
+    }
   }
   let inCorso = null;
-  function suona(chiave, { ciclo = false, sfuma = 0.12 } = {}) {
+  /** Suona una clip. `entro`: se è più lunga di così, viene accelerata per stare nei tempi del copione. */
+  function suona(chiave, { ciclo = false, sfuma = 0.12, entro: massimo = 0 } = {}) {
     const a = azioniClip[chiave];
     if (!a) return null;
     a.reset();
     a.setLoop(ciclo ? THREE.LoopRepeat : THREE.LoopOnce, ciclo ? Infinity : 1);
     a.clampWhenFinished = !ciclo;
+    a.setEffectiveTimeScale(massimo ? Math.max(1, a.getClip().duration / massimo) : 1);
     if (inCorso && inCorso !== a) a.crossFadeFrom(inCorso, sfuma, false);
     a.play();
     inCorso = a;
     return a;
+  }
+  /** Torna all'attesa; se il file non ha una clip `fermo`, spegne piano quella in corso. */
+  function tornaFermo(sfuma = 0.25) {
+    if (suona("fermo", { ciclo: true, sfuma })) return;
+    if (inCorso) inCorso.fadeOut(sfuma);
+    inCorso = null;
+  }
+  if (mixer) {
+    // parte subito dalla posa d'attesa (non dalla T-pose), ognuno sfasato dagli altri
+    const fermo = suona("fermo", { ciclo: true, sfuma: 0 });
+    if (fermo) fermo.time = Math.random() * fermo.getClip().duration;
+    mixer.update(0);
+    // finito un sussulto o il rialzarsi, si torna all'attesa
+    mixer.addEventListener("finished", (e) => {
+      if (e.action === inCorso && (e.action === azioniClip.spavento || e.action === azioniClip.rialzati)) tornaFermo();
+    });
   }
 
   // ossa utili
@@ -326,17 +400,17 @@ function attoreModello(nome, modello, opzioni) {
     }
     prese[lato] = presa;
   }
+  // l'osso della mano sta al polso: `presa: { dx: [x, y, z] }` (metri, assi del personaggio) sposta l'oggetto nel palmo
+  const scarto = { dx: new THREE.Vector3(), sx: new THREE.Vector3() };
+  for (const lato of ["dx", "sx"]) if (voce.presa && voce.presa[lato]) scarto[lato].fromArray(voce.presa[lato]);
 
-  // morph per le espressioni
+  // morph per le espressioni: la ricerca dei nomi si fa una volta sola
   const facce = [];
-  modello.traverse((n) => n.isMesh && !n.userData.contorno && n.morphTargetDictionary && facce.push(n));
-  function indiceMorph(n, espr) {
-    const voluto = voce.morph && voce.morph[espr];
-    if (voluto != null) return n.morphTargetDictionary[voluto];
-    if (!MORPH[espr]) return undefined;
-    const chiave = Object.keys(n.morphTargetDictionary).find((m) => MORPH[espr].test(m));
-    return chiave == null ? undefined : n.morphTargetDictionary[chiave];
-  }
+  modello.traverse((n) => {
+    if (!n.isMesh || n.userData.contorno || !n.morphTargetDictionary) return;
+    const mappa = mappaMorph(n, voce);
+    facce.push({ n, mappa, usati: [...new Set(Object.values(mappa).flat())] });
+  });
 
   let passo = null;
   const attore = {
@@ -348,13 +422,11 @@ function attoreModello(nome, modello, opzioni) {
     corpo,
     altezza: alto,
     mixer,
+    clipTrovate: Object.fromEntries(Object.entries(azioniClip).map(([azione, a]) => [azione, a.getClip().name])),
     espressione(espr) {
-      for (const n of facce) {
-        const acceso = indiceMorph(n, espr);
-        n.morphTargetInfluences.forEach((_, i) => {
-          const inUso = Object.keys(MORPH).some((e) => indiceMorph(n, e) === i);
-          if (inUso || i === acceso) gsap.to(n.morphTargetInfluences, { [i]: i === acceso ? 1 : 0, duration: 0.15, overwrite: "auto" });
-        });
+      for (const { n, mappa, usati } of facce) {
+        const accesi = mappa[espr] || [];
+        for (const i of usati) gsap.to(n.morphTargetInfluences, { [i]: accesi.includes(i) ? 1 : 0, duration: 0.15, overwrite: "auto" });
       }
     },
     sguardo() {},
@@ -366,19 +438,19 @@ function attoreModello(nome, modello, opzioni) {
     },
     fai(azione, durata) {
       const tl = gsap.timeline();
-      const a = suona(azione === "rialzati" && !azioniClip.rialzati ? "fermo" : azione, { ciclo: azione === "rialzati" && !azioniClip.rialzati });
-      const ripiego = !azioniClip[azione];
       if (azione === "schiva") {
-        if (ripiego) tl.to(corpo.scale, { y: 0.55, x: 1.12, z: 1.12, duration: durata || 0.09, ease: "power3.out" }, 0);
-        else tl.to({}, { duration: durata || Math.min(0.3, a.getClip().duration) }, 0);
+        const a = suona("schiva", { entro: 0.25, sfuma: 0.05 });
+        if (!a) tl.to(corpo.scale, { y: 0.55, x: 1.12, z: 1.12, duration: durata || 0.09, ease: "power3.out" }, 0);
       } else if (azione === "rialzati") {
+        if (!suona("rialzati", { entro: 0.6 })) tornaFermo(0.3);
         tl.to(corpo.scale, { y: 1, x: 1, z: 1, duration: durata || 0.4, ease: "back.out(1.6)" }, 0);
       } else if (azione === "punta") {
+        suona("punta", { entro: 0.5 });
         // la bottiglia punta in avanti anche senza una clip
         for (const presa of Object.values(prese)) for (const c of presa.children) tl.to(c.rotation, { x: -PI / 2, duration: durata || 0.28, ease: "back.out(2)" }, 0);
         if (!ossa.dx) tl.to(prese.dx.position, { y: 1.3 * k, z: 0.34 * k, duration: durata || 0.28 }, 0);
-      } else if (azione === "spavento" && ripiego) {
-        tl.to(corpo.position, { y: baseY + 0.12 * k, duration: 0.1, yoyo: true, repeat: 1, ease: "power2.out" }, 0);
+      } else if (azione === "spavento") {
+        if (!suona("spavento", { entro: 0.8 })) tl.to(corpo.position, { y: baseY + 0.12 * k, duration: 0.1, yoyo: true, repeat: 1, ease: "power2.out" }, 0);
       }
       return tl;
     },
@@ -387,7 +459,7 @@ function attoreModello(nome, modello, opzioni) {
       passo = null;
       if (azioniClip.cammina) {
         if (acceso) suona("cammina", { ciclo: true });
-        else if (!suona("fermo", { ciclo: true })) azioniClip.cammina.fadeOut(0.15);
+        else tornaFermo(0.15);
         return;
       }
       if (!acceso) {
@@ -399,25 +471,31 @@ function attoreModello(nome, modello, opzioni) {
       passo.fromTo(corpo.rotation, { z: -0.07 }, { z: 0.07 }, 0);
       passo.fromTo(corpo.position, { y: baseY }, { y: baseY + 0.04 * k, duration: 0.1, yoyo: true, repeat: 1 }, 0);
     },
-    ciclo() {
-      suona("fermo", { ciclo: true, sfuma: 0 });
-    },
+    ciclo() {},
     fermaCiclo() {},
     punti() {
       radice.getWorldPosition(v1);
       const piedi = v1.clone();
       const giu = opzioni.seduto ? 0.22 * alto : 0;
-      const testa = voce.testaY != null ? piedi.clone().add(new THREE.Vector3(0, voce.testaY * corpo.scale.y - giu, 0)) : ossa.testa ? ossa.testa.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.05 * alto, 0)) : piedi.clone().add(new THREE.Vector3(0, 0.92 * alto * corpo.scale.y - giu, 0));
+      let testa;
+      if (voce.testaY != null) testa = piedi.clone().add(new THREE.Vector3(0, voce.testaY * corpo.scale.y - giu, 0));
+      else if (ossa.testa) testa = ossa.testa.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.05 * alto, 0));
+      else testa = piedi.clone().add(new THREE.Vector3(0, 0.92 * alto * corpo.scale.y - giu, 0));
+      // il petto sta a tre quarti della strada tra i piedi e la testa: così segue anche chi si accovaccia con una clip
+      const petto = piedi.clone().lerp(testa, 0.74);
+      petto.x = (piedi.x + testa.x) / 2;
+      petto.z = (piedi.z + testa.z) / 2;
       return [
         { p: testa, r: 0.2 * k },
-        { p: piedi.add(new THREE.Vector3(0, 0.66 * alto * corpo.scale.y - giu, 0)), r: 0.27 * k },
+        { p: petto, r: 0.27 * k },
       ];
     },
     testaMondo(v = new THREE.Vector3()) {
       return v.copy(attore.punti()[0].p);
     },
     aggiorna(dt) {
-      if (mixer) mixer.update(dt);
+      // con "riduci movimento" l'attesa resta ferma; le azioni del copione no
+      if (mixer && !(ridotto() && inCorso && inCorso === azioniClip.fermo)) mixer.update(dt);
       // gli oggetti in mano restano dritti e a grandezza vera, qualunque sia l'osso
       radice.getWorldQuaternion(q2);
       for (const lato of ["dx", "sx"]) {
@@ -427,6 +505,7 @@ function attoreModello(nome, modello, opzioni) {
         prese[lato].quaternion.copy(q1.invert()).multiply(q2);
         osso.getWorldScale(v1);
         prese[lato].scale.set(1 / (v1.x || 1), 1 / (v1.y || 1), 1 / (v1.z || 1));
+        prese[lato].position.copy(scarto[lato]).applyQuaternion(prese[lato].quaternion).multiply(prese[lato].scale);
       }
     },
     ferma() {
