@@ -10,25 +10,39 @@ Il codice delle scene non tocca mai le ossa o i giunti: parla con un **attore** 
 
 ## Come si fa: con il provino
 
-1. Avvia il server di lavoro: `python strumenti/servi.py --apri` (su Windows: doppio clic su `strumenti/provino.bat`). Si apre `strumenti/provino.html`.
-2. Scegli la voce da sostituire e trascina il tuo `.glb` nella pagina. Lo vedi subito come lo mostrerà il gioco (toni netti, contorno), accanto alla versione in codice, con i due punti che il mirino aggancia.
-3. Leggi il rapporto: peso, triangoli, materiali, ossa trovate, quale clip è stata abbinata a ogni azione, morph, e gli avvisi (compressioni che il gioco non legge, file troppo pesante, misure strane). Prova azioni ed espressioni con i pulsanti; se una clip è abbinata male, la correggi dal menu.
-4. "Usa nel gioco" copia il file in `docs/modelli/` e scrive la voce in `docs/js/modelli.js`. "Torna al codice", nell'elenco in fondo, la rimette com'era.
+Serve Python 3 (su Windows si scarica da python.org; durante l'installazione spunta "Add python.exe to PATH").
+
+1. Avvia il server di lavoro: su Windows doppio clic su `strumenti/provino.bat`, altrove `python strumenti/servi.py --apri` dalla cartella del progetto. Lascia aperta la finestra nera che compare: è il server. Il browser apre il provino, `http://localhost:8080/strumenti/provino.html`. Non aprire `provino.html` con un doppio clic sul file: dal disco resta vuoto.
+2. In "1. Che cosa sostituisci" scegli la voce (il festeggiato si chiama `bersaglio`) e trascina il tuo `.glb` su "Trascina qui il .glb". Lo vedi subito come lo mostrerà il gioco (toni netti, contorno), accanto alla versione in codice, con i due punti che il mirino aggancia. Se il file si chiama come una voce (`cuoco.glb`), il provino passa da solo a quella voce.
+3. Leggi "Che cosa c'è nel file": peso, triangoli, materiali, ossa trovate, quale clip è stata abbinata a ogni azione, morph, e gli avvisi (compressioni che il gioco non legge, file troppo pesante, misure strane). Prova azioni ed espressioni con i pulsanti; se una clip è abbinata male, la correggi dal menu. Gli avvisi non bloccano il salvataggio: un file che il gioco non sa leggere sì.
+4. In "3. Regolazioni" correggi altezza e orientamento. Qui l'orientamento è in gradi ("Giralo"); nel file `modelli.js` finisce in radianti (`giraY`). Per un personaggio nuovo l'altezza parte da 1,8 m (per la nonna, da quella della nonna seduta): cambiala se non va.
+5. In "4. Mettilo nel gioco" premi "Usa nel gioco": copia il file in `docs/modelli/` (col nome della voce, per esempio `cuoco.glb`; un file con lo stesso nome viene sostituito) e scrive la voce in `docs/js/modelli.js`. Poi segui uno dei link che compaiono per vederlo nel gioco.
+6. Per tornare indietro: "Torna al codice", nell'elenco "Tutte le voci" in fondo. Rimette la voce a `null` ma **lascia il file in `docs/modelli/`**: se non serve più, cancellalo a mano, perché quella cartella viene pubblicata.
+
+Le opzioni che il provino non ha come campo (`scala`, `alzaY`, `sedutoY`, `ossa`, `morph`, `presa`) si scrivono a mano in `modelli.js`. Se poi ricarichi un file su quella voce il provino le tiene, tranne i nomi di clip, ossa e morph che nel file nuovo non esistono.
 
 ## Come si fa: a mano
 
-1. Esporta il modello in **glTF binario (`.glb`)** e copialo in `docs/modelli/`.
-2. In `docs/js/modelli.js` sostituisci `null` con il nome del file o con un oggetto di opzioni (ogni voce su una riga sola, altrimenti il provino non riesce più a riscriverla):
+1. Esporta il modello in **glTF binario (`.glb`)** e copialo in `docs/modelli/`. Nel nome solo lettere senza accenti, numeri, `-` e `_`, e `.glb` minuscolo.
+2. In `docs/js/modelli.js` trova la riga della voce e sostituisci `null` con il nome del file o con un oggetto di opzioni. Le altre righe restano come sono:
 
 ```js
-personaggi: {
-  bersaglio: { file: "bersaglio.glb", altezza: 1.8 },
-  nonna: "nonna.glb",
-},
-oggetti: { spritz: "spritz.glb" },
+    bersaglio: { file: "bersaglio.glb", altezza: 1.8 },
+    nonna: "nonna.glb",
 ```
 
-3. Ricarica la pagina. Per vedere solo la scena di mira: `index.html?scena=tetto` oppure `?scena=cameriere`.
+   Ogni voce resta **tutta su una riga**, con le virgolette doppie e la virgola in fondo: è così che il provino la ritrova per riscriverla. Scritta in un altro modo il gioco la legge lo stesso, ma "Usa nel gioco" e "Torna al codice" per quella voce non funzionano più.
+3. Col server di lavoro acceso apri o ricarica `http://localhost:8080/docs/`. Per vedere solo la scena di mira: `http://localhost:8080/docs/?scena=tetto` oppure `?scena=cameriere`. Anche il gioco va aperto dal server, non con un doppio clic su `index.html`.
+
+Per tornare indietro rimetti `null` e cancella il file da `docs/modelli/`.
+
+## Se nel gioco non cambia niente
+
+Quando un modello non si carica il gioco non si ferma: mostra la versione in codice e lo scrive solo nella console del browser. Le cause solite: nome del file diverso da quello scritto in `modelli.js`, compressione che il gioco non legge, file che impiega più di 8 secondi a scaricarsi (dopo 8 secondi il gioco rinuncia: un file pesante può funzionare sul computer e non sul telefono). Per capirlo senza console apri il provino e clicca la voce in "Tutte le voci": prova a leggere il file e dice che cosa non va.
+
+## Quando lo vedono gli invitati
+
+Provino e modifiche a mano cambiano solo la copia sul tuo computer. Il sito pubblico si aggiorna quando `docs/modelli/` e `docs/js/modelli.js` vengono inviati su GitHub (un push su `main`, vedi "Pubblicazione" in `CLAUDE.md`); dopo uno o due minuti il link mostra il modello nuovo. Tutto quello che sta in `docs/modelli/` diventa pubblico: mettici solo modelli che puoi ridistribuire.
 
 La sostituzione è stata provata con un modello con scheletro, clip e morph (il robot `RobotExpressive` degli esempi di Three.js, CC0): toni netti, contorno, aggancio del mirino, clip `Idle`/`Walking` riconosciute da sole, bottiglia attaccata alla mano.
 
@@ -47,10 +61,10 @@ La sostituzione è stata provata con un modello con scheletro, clip e morph (il 
 | Opzione | Significato |
 |---|---|
 | `file` | Nome del `.glb` dentro `docs/modelli/` |
-| `altezza` | Metri. Il modello viene scalato a quell'altezza; personaggi e arredi vengono anche appoggiati a terra. Non viene mai ricentrato: l'origine deve già essere al centro dei piedi (o nel punto di presa). Utile con i file convertiti da FBX, spesso in centimetri |
+| `altezza` | Metri. Il modello viene scalato finché il suo ingombro è alto così; i personaggi vengono anche appoggiati con i piedi a terra (oggetti e arredi no: conta la loro origine). Non viene mai ricentrato in orizzontale: l'origine deve già essere al centro dei piedi (o dove lo regge la mano). Per chi è seduto è l'altezza da seduto. Utile con i file convertiti da FBX, spesso in centimetri |
 | `scala` | Moltiplicatore in più |
-| `giraY` | Radianti, se il modello non guarda verso +Z |
-| `alzaY` | Metri, per alzarlo o abbassarlo |
+| `giraY` | Radianti, se il modello non guarda verso +Z (mezzo giro = 3.1416). Nel provino lo stesso valore si scrive in gradi |
+| `alzaY` | Metri: positivo lo alza, negativo lo abbassa |
 | `stile` | `"toon"` (predefinito): i materiali diventano a toni netti come il resto. `"originale"`: restano quelli del file |
 | `contorno` | `true`/`false`: bordo d'inchiostro. Predefinito: sì per personaggi e oggetti, no per `ambiente` |
 | `clip` | Nomi delle animazioni del file per ogni azione (vedi sotto) |
@@ -58,23 +72,23 @@ La sostituzione è stata provata con un modello con scheletro, clip e morph (il 
 | `morph` | Nomi dei morph target per le espressioni. Un nome o un elenco: `{ sorriso: ["Mouth_Smile_L", "Mouth_Smile_R"] }` |
 | `presa` | Solo personaggi con scheletro. L'osso della mano sta al polso: `presa: { dx: [x, y, z] }` (metri, assi del personaggio) sposta l'oggetto nel palmo |
 | `testaY` | Metri da terra al centro del viso. Serve al mirino e al primo piano finale. Senza, il gioco usa l'osso della testa (più 5% dell'altezza) o, se non c'è scheletro, il 92% dell'altezza |
-| `sedutoY` | Solo per chi è seduto (la nonna): di quanto abbassare il modello |
+| `sedutoY` | Solo per chi è seduto (la nonna): di quanti metri spostare il modello in verticale per farlo combaciare con la sedia. Negativo lo abbassa, positivo lo alza |
 
 ## Regole per tutti i modelli
 
 - **Unità: metri. Asse Y in alto. Davanti = +Z** (è lo standard glTF: in Blender il personaggio guarda verso −Y, l'esportatore fa il resto).
-- **Personaggi e arredi: origine a terra, al centro dei piedi.** Oggetti in mano: origine nel punto di presa, asse lungo verso l'alto.
+- **Personaggi e arredi: origine a terra, al centro dei piedi.** Oggetti in mano: origine dove li regge la mano, asse lungo verso l'alto. Per bicchieri (`spritz`, `calice`) e `bottiglia` è la base, con l'oggetto in piedi; per il `vassoio` è il centro, sotto il piatto; per `pinze`, `telefono` e `giornale` è il punto, in basso, dove li stringe la mano.
 - **Solo quello che il lettore sa leggere:** niente compressione Draco, Meshopt o texture KTX2 (il lettore qui non ha i decoder). Texture PNG, JPEG o WebP incorporate nel `.glb`.
 - **Cosa il lettore accetta in più:** quantizzazione (`KHR_mesh_quantization`), texture WebP, materiali unlit, vertex color, più clip nello stesso file.
 - **Niente luci e camere nel file:** il gioco le toglie comunque al caricamento.
-- **Peso:** si apre da un link WhatsApp, con la rete del telefono. Indicazione: personaggio sotto 800 KB e 15 000 triangoli, texture fino a 1024 px, **tutti i modelli insieme sotto 3 MB**.
+- **Peso:** si apre da un link WhatsApp, con la rete del telefono, e un modello che non arriva entro 8 secondi viene scartato. Indicazione: personaggio sotto 800 KB e 15 000 triangoli, oggetto o arredo sotto 300 KB, scenografia intera sotto 2 MB, texture fino a 1024 px, **tutti i modelli insieme sotto 3 MB**. Il provino avvisa voce per voce ma non somma il totale e non blocca il salvataggio.
 - **Un materiale per personaggio, due al massimo.** Ogni materiale è una chiamata di disegno in più, e il contorno la raddoppia.
 - **Materiali:** con `stile: "toon"` il gioco tiene solo colore di base e texture del colore; metallo, rugosità e normal map vengono ignorati. Colori piatti funzionano meglio di texture realistiche.
 - **Contorno:** è uno scafo rovesciato gonfiato lungo le normali. Vuole **normali morbide** e superfici chiuse; sugli spigoli vivi il bordo si apre. Se succede: smussa le normali, oppure `contorno: false`. Le mesh con materiali trasparenti, a ritaglio o a due facce (ciglia, capelli a "carte", vetri) restano senza contorno: meglio evitarle del tutto.
 - **Texture con le ombre dipinte:** usa un materiale unlit e `stile: "originale"`, altrimenti le ombre si sommano a quelle del gioco.
-- **Nomi** di file, nodi e clip senza spazi né accenti.
+- **Nomi** di file, nodi e clip senza spazi né accenti. Per i file: solo lettere, numeri, `-` e `_`, e l'estensione `.glb` in minuscolo.
 - **Ottimizzatori** (`gltf-transform`, `gltfpack`): non fondere né appiattire i nodi, e conserva quelli con un nome (`tappo`, le ossa). Niente `draco`, `meshopt`, `ktx2`.
-- **Licenza:** il repository è pubblico. Mettici solo modelli che puoi ridistribuire, con i crediti in `docs/modelli/CREDITI.md`. Niente file sorgente (`.blend`, `.fbx`) nel repository.
+- **Licenza:** il repository è pubblico. Mettici solo modelli che puoi ridistribuire (fatti da te, o con una licenza che lo permette: non personaggi di film, serie o videogiochi), con i crediti in `docs/modelli/CREDITI.md`. Niente file sorgente (`.blend`, `.fbx`) nel repository.
 
 ## Vincoli di animazione
 
@@ -90,7 +104,7 @@ Il festeggiato è l'unico che recita. Gli altri stanno fermi con un piccolo movi
 
 ### Azioni (clip)
 
-Il gioco cerca le clip per nome (maiuscole indifferenti). Se usi altri nomi, scrivili in `clip`.
+Il gioco cerca le clip per nome (maiuscole indifferenti). Se usi altri nomi, scrivili in `clip`: lì il nome deve essere identico a quello del file, maiuscole comprese.
 
 | Azione | Chi | Nomi cercati | Come deve essere | Se manca |
 |---|---|---|---|---|
@@ -126,7 +140,7 @@ Bastano questi cinque, sulla mesh del viso e senza normali dei morph: un profilo
 
 ### Chi fa che cosa
 
-- **Nonna:** è seduta. Il modello deve essere già seduto (o avere una clip `fermo` seduta); `sedutoY` lo abbassa sulla sedia.
+- **Nonna:** è seduta. Il modello deve essere già seduto (o avere una clip `fermo` seduta); `altezza` è quella da seduta, dai piedi alla cima della testa, e `sedutoY` lo sposta in verticale per farlo combaciare con la sedia.
 - **Cameriere infiltrato:** non si vede mai, è chi gioca. Si vedono il suo vassoio, lo spritz, il coperchio di metallo, la pistola col mirino ottico e la mano che la prende (voci `vassoio`, `spritz`, `coperchio`, `pistola`, `mano`). Le posizioni del gesto sono fisse in `vassoioInMano()` (`docs/js/mondo.js`), quindi questi tre pezzi devono rispettare le misure di quelli in codice:
   - `pistola`: punta verso −Z, origine sopra l'impugnatura (l'impugnatura scende sotto l'origine, verso +Z). Lunga circa 0,26 m col silenziatore, alta 0,14 col mirino ottico, spessa 0,03. Riposa coricata sul fianco sotto il coperchio: se è più grande lo attraversa.
   - `coperchio`: cupola ovale, origine al centro della base. Larga 0,23 (X), lunga 0,38 (Z), alta 0,10; il pomello ha il centro 0,13 sopra la base, in asse: la mano va a prenderlo lì.
@@ -135,7 +149,7 @@ Bastano questi cinque, sulla mesh del viso e senza normali dei morph: un profilo
 ### Cosa NON è sostituibile senza toccare il codice
 
 - **Lo scoppio del palloncino "0"**: il pallone sparisce e partono dei frammenti in codice.
-- **Il tappo**: nella bottiglia deve esserci un nodo chiamato `tappo`; se non c'è, il gioco ne aggiunge uno suo.
+- **Il tappo**: nella bottiglia deve esserci un nodo a parte con `tappo` (o `cork`) nel nome: è quello che parte. Se non c'è, il gioco ne aggiunge uno suo.
 - **Posizioni e copione**: dove stanno i personaggi, da dove guarda il tiratore e la sequenza dopo lo sparo sono in `docs/js/mondo.js` e `docs/js/scene/mira.js`.
 
 ## Scenografia intera (`scena.ambiente`)

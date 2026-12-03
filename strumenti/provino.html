@@ -192,7 +192,7 @@
             <strong>Trascina qui il .glb</strong>
             <span>oppure tocca per sceglierlo</span>
           </label>
-          <p class="piccolo" id="stato-file" style="margin-top: 0.5rem">Nessun file caricato: a destra vedi la versione disegnata in codice.</p>
+          <p class="piccolo" id="stato-file" style="margin-top: 0.5rem">Nessun file caricato: nell'anteprima vedi la versione disegnata in codice.</p>
           <button class="pulsante" type="button" id="scarta" hidden>Scarta questo file</button>
         </div>
 
@@ -261,6 +261,7 @@
             <thead><tr><th>Voce</th><th>Adesso</th><th></th></tr></thead>
             <tbody id="elenco"></tbody>
           </table>
+          <p class="piccolo" id="esito-elenco" style="margin-top: 0.6rem" role="status" hidden></p>
         </div>
       </section>
     </main>
@@ -289,14 +290,14 @@
         calvo: "Figurante: sta fermo e sussulta allo sparo.",
         cameriere: "Il cameriere vero della festa (non sei tu): sta fermo col vassoio.",
         ragazzo: "Figurante col telefono: sta fermo e sussulta allo sparo.",
-        nonna: "È seduta: il modello deve essere già seduto.",
+        nonna: "È seduta: il modello deve essere già seduto. L'altezza qui sotto è quella da seduta (dai piedi alla cima della testa), non quella in piedi.",
         borsalino: "L'uomo sul balcone, visto da lontano.",
         spritz: "In mano al festeggiato e sul tuo vassoio. Origine alla base del bicchiere.",
-        bottiglia: "Lo spumante del colpo finale. Il tappo deve essere un nodo chiamato \"tappo\".",
+        bottiglia: "Lo spumante del colpo finale. In piedi, origine alla base. Il tappo deve essere un nodo a parte con \"tappo\" nel nome (va bene anche \"cork\").",
         pistola: "Quella sul tuo vassoio, col mirino ottico. Punta verso −Z, origine sopra l'impugnatura.",
         coperchio: "Il coperchio di metallo che nasconde la pistola. Origine al centro della base.",
         mano: "La tua mano destra, chiusa. Origine al centro della presa, avambraccio verso +Z.",
-        vassoio: "Origine al centro, appoggiato a terra.",
+        vassoio: "Origine al centro, sotto il piatto: è lì che lo regge la mano.",
         palloncino3: "Origine al centro del pallone, cifra già dipinta verso +Z.",
         palloncino0: "È quello che scoppia: origine al centro del pallone.",
         ambiente: "Gli esterni, tutti in un file solo: terrazza, locale, tenda, arredi e sfondo. Deve rispettare le misure scritte in progetto/MODELLI.md. I singoli arredi (tavolo, vaso, sedia, cipresso, griglia, palloncini) si possono anche cambiare uno alla volta: sono fra gli oggetti.",
@@ -442,6 +443,16 @@
         return crea ? crea() : null;
       };
 
+      const seduto = (n) => !!(figure[n] && figure[n].opzioni && figure[n].opzioni.seduto);
+      /** L'altezza proposta per un personaggio nuovo: 1,8 m in piedi; per chi è seduto, quella della figura in codice da seduta. */
+      function altezzaDiPartenza(n) {
+        if (!seduto(n)) return 1.8;
+        const b = new THREE.Box3();
+        figure[n].radice.updateMatrixWorld(true);
+        figure[n].radice.traverse((m) => m.isMesh && !m.userData.contorno && b.expandByObject(m));
+        return b.isEmpty() ? "" : +(b.max.y - b.min.y).toFixed(2);
+      }
+
       /* ---------- Stato ---------- */
       const stato = {
         gruppo: "personaggi",
@@ -540,7 +551,7 @@
         const codice = inCodice(g, voce);
         let mostrato = null;
         if (dati && g === "personaggi") {
-          attore = creaAttore(voce, { seduto: voce === "nonna" });
+          attore = creaAttore(voce, { seduto: seduto(voce) });
           mostrato = attore.radice;
           banco.add(mostrato);
           if (codice && $("o-confronto").checked) {
@@ -608,12 +619,13 @@
         let trasparenti = 0;
         let texMax = 0;
         let pelle = false;
-        let tappo = false;
+        let tappo = null;
         const materiali = new Set();
         const ossa = new Set();
         dati.scena.traverse((n) => {
           if (n.isBone) ossa.add(n);
-          if (/^tappo$/i.test(n.name)) tappo = true;
+          // come nel gioco (mira.js): il primo nodo con "tappo" o "cork" nel nome
+          if (!tappo && /tappo|cork/i.test(n.name)) tappo = n.name;
           if (!n.isMesh || n.userData.contorno) return;
           mesh++;
           triangoli += (n.geometry.index ? n.geometry.index.count : n.geometry.attributes.position.count) / 3;
@@ -708,7 +720,8 @@
           if (quanto > 1.3 || quanto < 0.7) dici(stato.voce in pezziInMano ? "errore" : "attento", `Nel gioco sarà ${metri(a)}, la versione in codice è ${metri(c)}. Posto e gesti sono pensati per quelle misure: scrivi l'altezza giusta nelle regolazioni.`);
           else dici("bene", `Misure vicine a quelle della versione in codice (${metri(c)}).`);
         }
-        if (stato.voce === "bottiglia") dici(tappo ? "bene" : "nota", tappo ? "Trovato il nodo \"tappo\": sarà lui a partire." : "Nessun nodo chiamato \"tappo\": il gioco ne aggiunge uno suo.");
+        if (stato.fileNuovo && voceScritta(stato.gruppo, stato.voce)) dici("nota", "Questa voce aveva già un modello: ho tenuto le sue regolazioni (altezza, clip e il resto) e il nome del file, che verrà sostituito. Controlla la riga in fondo prima di salvare.");
+        if (stato.voce === "bottiglia") dici(tappo ? "bene" : "nota", tappo ? `Trovato il nodo del tappo ("${tappo}"): sarà lui a partire.` : "Nessun nodo con \"tappo\" (o \"cork\") nel nome: il gioco aggiunge un tappo suo.");
         if (!avvisi.children.length) dici("bene", "Niente da segnalare.");
       }
 
@@ -730,7 +743,7 @@
       }
       $("salva").addEventListener("click", async () => {
         const n = nomeFile();
-        if (!nomeValido(n)) return esito("Il nome del file può avere solo lettere, numeri e trattini, e deve finire in .glb.", true);
+        if (!nomeValido(n)) return esito("Il nome del file può avere solo lettere senza accenti, numeri, trattini (- e _), niente spazi, e deve finire in .glb minuscolo.", true);
         const opzioni = opzioniScelte();
         esito("Salvo…");
         try {
@@ -747,7 +760,7 @@
           stato.url = cartella + n;
           elenco();
           $("stato-file").textContent = `In uso nel gioco: docs/modelli/${n}`;
-          esito(`Fatto: <strong>docs/modelli/${n}</strong> è nel progetto e il gioco lo usa per «${stato.voce}». Guardalo: <a href="../docs/?scena=cameriere">da cameriere</a>, <a href="../docs/?scena=tetto">dal tetto</a>, <a href="../docs/">dall'inizio</a>.`, false, true);
+          esito(`Fatto: <strong>docs/modelli/${n}</strong> è nel progetto e il gioco lo usa per «${stato.voce}». Guardalo: <a href="../docs/?scena=cameriere">da cameriere</a>, <a href="../docs/?scena=tetto">dal tetto</a>, <a href="../docs/">dall'inizio</a>. Per ora è solo su questo computer: gli invitati lo vedono dopo l'invio su GitHub.`, false, true);
         } catch (e) {
           esito(`Non sono riuscito a salvare (${e.message}).`, true);
         }
@@ -758,8 +771,13 @@
           const risposta = await fetch(`/strumenti/api/togli?voce=${encodeURIComponent(n)}`, { method: "POST", headers: { "X-Operazione-Trenta": "provino" } });
           const dati = await risposta.json();
           if (!dati.ok) return alert(dati.errore || "Non sono riuscito a toglierlo.");
+          const prima = voceScritta(g, n);
           manifesto[g][n] = null;
           elenco();
+          // la voce torna a null, ma il file resta in docs/modelli/, che è la cartella pubblicata
+          const altrove = prima && GRUPPI.some(([gg]) => Object.keys(manifesto[gg]).some((nn) => (voceScritta(gg, nn) || {}).file === prima.file));
+          $("esito-elenco").hidden = !prima;
+          if (prima) $("esito-elenco").textContent = `«${n}» è tornato al disegno in codice. ` + (altrove ? `Il file docs/modelli/${prima.file} serve ancora a un'altra voce.` : `Il file docs/modelli/${prima.file} è rimasto nella cartella: se non ti serve più cancellalo, perché tutto quello che sta lì finisce online insieme al sito.`);
           if (stato.gruppo === g && stato.voce === n) scegli(g, n);
         } catch (e) {
           alert(`Non sono riuscito a toglierlo (${e.message}).`);
@@ -802,9 +820,9 @@
         }
       }
 
-      function campiPer(g, v) {
+      function campiPer(g, n, v) {
         const o = v || {};
-        $("o-altezza").value = o.altezza != null ? o.altezza : v ? "" : g === "personaggi" ? 1.8 : "";
+        $("o-altezza").value = o.altezza != null ? o.altezza : v ? "" : g === "personaggi" ? altezzaDiPartenza(n) : "";
         $("o-gira").value = o.giraY ? Math.round((o.giraY * 180) / PI) : "";
         $("o-testa").value = o.testaY != null ? o.testaY : "";
         $("o-stile").value = o.stile === "originale" ? "originale" : "toon";
@@ -818,6 +836,26 @@
         for (const k of ["scala", "alzaY", "sedutoY", "ossa", "morph", "presa"]) if (o[k] != null) stato.extra[k] = o[k];
       }
 
+      /**
+       * Un file nuovo su una voce che ha già le sue regolazioni: restano tutte, tranne i nomi di clip, ossa
+       * e morph che nel file nuovo non ci sono (un nome sbagliato spegne anche la ricerca automatica del gioco).
+       */
+      function potaNomi() {
+        const t = stato.testa;
+        if (!t) return;
+        const clip = new Set((t.animations || []).map((a, i) => a.name || `animation_${i}`));
+        for (const [azione, nome] of Object.entries(stato.clip)) if (!clip.has(nome)) delete stato.clip[azione];
+        const nodi = new Set((t.nodes || []).map((x) => x.name));
+        const forme = new Set((t.meshes || []).flatMap((m) => (m.extras && m.extras.targetNames) || []));
+        for (const [chiave, ammessi] of [["ossa", nodi], ["morph", forme]]) {
+          const scritti = stato.extra[chiave];
+          if (!scritti) continue;
+          const restano = Object.fromEntries(Object.entries(scritti).filter(([, v]) => [].concat(v).every((x) => ammessi.has(x))));
+          if (Object.keys(restano).length) stato.extra[chiave] = restano;
+          else delete stato.extra[chiave];
+        }
+      }
+
       /** Passa a un'altra voce. Un file appena caricato e non ancora salvato resta in mano. */
       async function scegli(g, n) {
         togliModello(stato.gruppo, stato.voce);
@@ -828,10 +866,11 @@
         esito("");
         const v = voceScritta(g, n);
         if (stato.fileNuovo) {
-          campiPer(g, null);
-          $("nome-file").value = `${n}.glb`;
+          campiPer(g, n, v);
+          potaNomi();
+          $("nome-file").value = v ? v.file : `${n}.glb`;
         } else if (v) {
-          campiPer(g, v);
+          campiPer(g, n, v);
           $("nome-file").value = v.file;
           stato.url = cartella + v.file;
           $("stato-file").textContent = `In uso nel gioco: docs/modelli/${v.file}`;
@@ -844,10 +883,10 @@
             stato.testa = null;
           }
         } else {
-          campiPer(g, null);
+          campiPer(g, n, null);
           $("nome-file").value = `${n}.glb`;
           stato.url = null;
-          $("stato-file").textContent = "Nessun file caricato: a destra vedi la versione disegnata in codice.";
+          $("stato-file").textContent = "Nessun file caricato: nell'anteprima vedi la versione disegnata in codice.";
         }
         mostra();
       }
@@ -871,8 +910,10 @@
         const base = file.name.replace(/\.glb$/i, "");
         const trovata = GRUPPI.map(([g]) => g).find((g) => base in manifesto[g]);
         if (trovata && (trovata !== stato.gruppo || base !== stato.voce)) return scegli(trovata, base);
-        campiPer(stato.gruppo, null);
-        $("nome-file").value = `${stato.voce}.glb`;
+        const scritta = voceScritta(stato.gruppo, stato.voce);
+        campiPer(stato.gruppo, stato.voce, scritta);
+        potaNomi();
+        $("nome-file").value = scritta ? scritta.file : `${stato.voce}.glb`;
         mostra();
       }
 

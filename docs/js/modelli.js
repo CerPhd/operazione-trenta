@@ -4,17 +4,21 @@
 // Ogni voce è `null` (resta la versione disegnata in codice) oppure il nome di un
 // file .glb dentro docs/modelli/, oppure un oggetto con le opzioni:
 //
-//   bersaglio: {
-//     file: "bersaglio.glb",
-//     altezza: 1.8,        // metri: il modello viene scalato e appoggiato a terra
-//     giraY: 0,            // radianti: usalo se il modello non guarda verso +Z
-//     stile: "toon",       // "toon" = toni netti come il resto; "originale" = materiali del file
-//     contorno: true,      // bordo d'inchiostro (vuole normali morbide)
-//     testaY: 1.66,        // metri da terra al centro del viso: dove guardano mirino e primo piano
-//     clip: { fermo: "Idle", schiva: "Crouch", cammina: "Walk", punta: "Aim", spavento: "Jump" },
-//     ossa: { testa: "Head", manoDx: "RightHand", manoSx: "LeftHand" },
-//     morph: { sorriso: "Smile", sorpreso: "Surprised", aggrottato: "Angry", ghigno: "Smirk" },
-//   }
+//   bersaglio: "bersaglio.glb",
+//   bersaglio: { file: "bersaglio.glb", altezza: 1.8, giraY: 3.1416, testaY: 1.66 },
+//
+// Ogni voce sta tutta su una riga, con le virgolette doppie e la virgola in fondo:
+// il provino (strumenti/provino.html) la riscrive così, e se la trova spezzata su
+// più righe non riesce più a cambiarla. Le opzioni:
+//
+//   altezza: 1.8         metri: il modello viene scalato a quell'altezza (i personaggi anche appoggiati a terra)
+//   giraY: 3.1416        radianti: usalo se il modello non guarda verso +Z
+//   stile: "originale"   tiene i materiali del file; senza, toni netti come il resto
+//   contorno: false      toglie il bordo d'inchiostro (che vuole normali morbide)
+//   testaY: 1.66         metri da terra al centro del viso: dove guardano mirino e primo piano
+//   clip: { fermo: "Idle", schiva: "Crouch", cammina: "Walk", punta: "Aim", spavento: "Jump" }
+//   ossa: { testa: "Head", manoDx: "RightHand", manoSx: "LeftHand" }
+//   morph: { sorriso: "Smile", sorpreso: "Surprised", aggrottato: "Angry", ghigno: "Smirk" }
 //
 // `clip`, `ossa` e `morph` sono facoltativi: se mancano il gioco li cerca da solo
 // con i nomi più comuni e, se non li trova, ripiega su movimenti semplici.
@@ -34,11 +38,12 @@ export const MODELLI = {
     borsalino: null,
   },
 
-  // Oggetti in mano (origine nel punto di presa, asse verso l'alto) e arredi (origine a terra).
+  // Oggetti in mano (origine dove li regge la mano, asse verso l'alto: per bicchieri e bottiglia è la base)
+  // e arredi (origine a terra).
   oggetti: {
     spritz: null,
     calice: null,
-    bottiglia: null, // in piedi, origine alla base; il tappo è un nodo chiamato "tappo"
+    bottiglia: null, // in piedi, origine alla base; il tappo è un nodo a parte con "tappo" nel nome
     vassoio: null,
     pinze: null,
     telefono: null,

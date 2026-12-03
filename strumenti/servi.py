@@ -103,7 +103,10 @@ def riga_della_voce(voce):
         re.M,
     )
     if len(riga.findall(sorgente)) != 1:
-        raise Rifiuto('in modelli.js la voce "' + voce + '" non esiste o è scritta su più righe: modificala a mano')
+        raise Rifiuto(
+            'in modelli.js non trovo la riga della voce "' + voce + '" scritta come serve al provino: tutta su una riga, '
+            'con null, "nome.glb" (virgolette doppie) oppure { ... }, e la virgola in fondo. Sistemala a mano'
+        )
     return sorgente, riga
 
 
@@ -186,7 +189,7 @@ class Gestore(http.server.SimpleHTTPRequestHandler):
 
             file = domanda.get("file", "")
             if not NOME_FILE.match(file):
-                raise Rifiuto("nome del file non valido: lettere, numeri, trattini, e deve finire in .glb")
+                raise Rifiuto("nome del file non valido: solo lettere senza accenti, numeri, - e _, niente spazi, e deve finire in .glb minuscolo")
             opzioni = json.loads(urllib.parse.unquote(self.headers.get("X-Opzioni") or "%7B%7D"))
             valore = letterale(file, opzioni)
             riga_della_voce(voce)  # prima di scrivere il file: la voce deve esistere

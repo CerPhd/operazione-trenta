@@ -507,11 +507,12 @@ function attoreModello(nome, modello, opzioni) {
     punti() {
       radice.getWorldPosition(v1);
       const piedi = v1.clone();
-      const giu = opzioni.seduto ? 0.22 * alto : 0;
+      // chi è seduto lo è già nel file: `alto` è la sua altezza da seduto. Conta solo di quanto è spostato il corpo (sedutoY, saltelli)
+      const su = corpo.position.y;
       let testa;
-      if (voce.testaY != null) testa = piedi.clone().add(new THREE.Vector3(0, voce.testaY * corpo.scale.y - giu, 0));
+      if (voce.testaY != null) testa = piedi.clone().add(new THREE.Vector3(0, voce.testaY * corpo.scale.y + su, 0));
       else if (ossa.testa) testa = ossa.testa.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.05 * alto, 0));
-      else testa = piedi.clone().add(new THREE.Vector3(0, 0.92 * alto * corpo.scale.y - giu, 0));
+      else testa = piedi.clone().add(new THREE.Vector3(0, 0.92 * alto * corpo.scale.y + su, 0));
       // il petto sta a tre quarti della strada tra i piedi e la testa: così segue anche chi si accovaccia con una clip
       const petto = piedi.clone().lerp(testa, 0.74);
       petto.x = (piedi.x + testa.x) / 2;

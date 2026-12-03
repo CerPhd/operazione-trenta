@@ -15,6 +15,8 @@ python3 -m http.server 8080 -d docs
 
 Poi apri `http://localhost:8080`.
 
+Per provare e sostituire i modelli 3D serve invece il server di lavoro (`python strumenti/servi.py --apri`): vedi [`strumenti/LEGGIMI.md`](strumenti/LEGGIMI.md).
+
 ## Crediti
 
 - [GSAP](https://gsap.com) di GreenSock, licenza standard gratuita.
