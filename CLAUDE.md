@@ -37,6 +37,7 @@ Invito interattivo per un 30° compleanno a tema spia. È una pagina web che gli
 ## Comandi
 
 - Anteprima locale: `python3 -m http.server 8080 -d docs`, poi apri `http://localhost:8080`. Una scena sola: `?scena=busta`, `scelta`, `tetto`, `cameriere`, `invito`.
+- Server di lavoro: `python strumenti/servi.py [porta] [--apri]` serve tutto il repository (gioco su `/docs/`) e fa funzionare il provino `strumenti/provino.html`, la pagina dove si caricano e si provano i `.glb`. Il provino riscrive la riga della voce in `docs/js/modelli.js`: ogni voce lì deve restare su una riga sola.
 - Prova: Playwright in formato telefono (390×844, touch) con la skill `webapp-testing`. Gioca tutti i rami fino all'invito, guarda gli screenshot e controlla che la console non abbia errori.
 
 ## Skill installate in `.claude/skills/`

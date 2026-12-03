@@ -1,4 +1,5 @@
 # Modelli 3D esterni
 
-Metti qui i file `.glb` e scrivi il loro nome in `../js/modelli.js`.
+Qui stanno i file `.glb`; il loro nome va scritto in `../js/modelli.js`.
+Il modo più comodo è il provino (`strumenti/provino.html`, vedi `strumenti/LEGGIMI.md`): carichi il file, lo guardi e un pulsante fa tutte e due le cose.
 Le regole (unità, origine, animazioni, peso) sono in `progetto/MODELLI.md`.

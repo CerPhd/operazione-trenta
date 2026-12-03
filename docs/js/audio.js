@@ -144,6 +144,12 @@ export const suoni = {
     }
     soffio({ dur: 0.2, vol: 0.28, tipo: "highpass", f: 4200, fFine: 7800 });
   }),
+  // il coperchio di metallo che si alza dal vassoio
+  coperchio: fai(() => {
+    nota({ dur: 0.5, vol: 0.13, tipo: "triangle", f: 1860 });
+    nota({ t: 0.01, dur: 0.38, vol: 0.08, tipo: "sine", f: 2790 });
+    soffio({ dur: 0.05, vol: 0.1, tipo: "highpass", f: 3000, fFine: 6000 });
+  }),
   moneta: fai(() => {
     nota({ dur: 0.34, vol: 0.2, tipo: "triangle", f: 2480 });
     nota({ t: 0.02, dur: 0.3, vol: 0.14, tipo: "sine", f: 3720 });

@@ -43,7 +43,9 @@ export const MODELLI = {
     pinze: null,
     telefono: null,
     giornale: null,
-    pistola: null,
+    pistola: null, // punta verso -Z, origine sopra l'impugnatura
+    coperchio: null, // il coperchio di metallo sul vassoio dell'infiltrato: origine al centro della base
+    mano: null, // mano destra chiusa: origine al centro della presa, avambraccio verso +Z
     tavolo: null,
     vaso: null,
     griglia: null,

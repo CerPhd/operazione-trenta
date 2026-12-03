@@ -1,0 +1,926 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Operazione Trenta: provino dei modelli</title>
+    <link rel="stylesheet" href="../docs/css/style.css">
+    <style>
+      /* Pagina di lavoro: stessa scrivania e stessa carta del gioco, ma si scorre. */
+      body { overflow: auto; overscroll-behavior: auto; background: var(--scrivania); color: var(--carta); }
+      .testa { padding: 1.4rem 1.2rem 0.4rem; max-width: 84rem; margin: 0 auto; }
+      .testa h1 { font-family: var(--titoli); font-weight: 400; font-size: clamp(1.7rem, 5vw, 2.6rem); line-height: 1.05; margin: 0.2rem 0 0.5rem; }
+      .guida { max-width: 62ch; opacity: 0.9; }
+      code { background: rgb(0 0 0 / 0.28); padding: 0.05rem 0.3rem; border-radius: 0.15rem; font-size: 0.95em; }
+      .scheda code { background: rgb(0 0 0 / 0.09); }
+
+      .banco { display: grid; gap: 1rem; padding: 1rem 1.2rem 3rem; max-width: 84rem; margin: 0 auto; }
+      .colonna { display: grid; gap: 1rem; align-content: start; min-width: 0; }
+      .palchetto { position: sticky; top: 0.6rem; z-index: 5; align-self: start; display: grid; gap: 0.6rem; min-width: 0; }
+      @media (min-width: 60rem) {
+        .banco { grid-template-columns: minmax(21rem, 30rem) minmax(0, 1fr); }
+        .palchetto { order: 2; }
+        .tela { height: min(66vh, 42rem); }
+      }
+
+      .scheda { background: var(--carta); color: var(--inchiostro); border-radius: 0.2rem; padding: 1rem 1.1rem 1.1rem; box-shadow: 0.25rem 0.35rem 0 rgb(0 0 0 / 0.28); }
+      .scheda h2 { font-family: var(--titoli); font-weight: 400; font-size: 1.15rem; margin: 0 0 0.6rem; letter-spacing: 0.02em; }
+      .scheda p { margin: 0 0 0.6rem; }
+      .scheda p:last-child { margin-bottom: 0; }
+      .scheda summary { cursor: pointer; font-family: var(--titoli); font-size: 1.05rem; min-height: 2rem; }
+      .scheda ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+      .scheda li { margin-bottom: 0.3rem; }
+      .piccolo { font-size: 0.9rem; opacity: 0.8; }
+
+      select, input[type="number"], input[type="text"] { font: inherit; padding: 0.5rem 0.6rem; min-height: 2.75rem; border: 0.12rem solid var(--inchiostro); border-radius: 0.2rem; background: #fff; color: var(--inchiostro); width: 100%; }
+      .campi { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem 0.8rem; }
+      .campi label, .riga-clip label { display: grid; gap: 0.2rem; font-size: 0.9rem; }
+      .campi .largo { grid-column: 1 / -1; }
+      .campi label.spunta { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-size: 1rem; }
+      .spunta input { width: 1.3rem; height: 1.3rem; accent-color: var(--segnale); }
+
+      .zona { position: relative; display: grid; place-items: center; gap: 0.2rem; text-align: center; padding: 1.5rem 1rem; border: 0.16rem dashed var(--inchiostro); border-radius: 0.3rem; background: rgb(242 183 5 / 0.14); cursor: pointer; }
+      .zona input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+      .zona strong { font-family: var(--titoli); font-weight: 400; font-size: 1.15rem; }
+      .zona.sopra, body.trascina .zona { background: rgb(242 183 5 / 0.45); }
+      .zona:focus-within { outline: 3px solid var(--giallo); outline-offset: 3px; }
+
+      .tela { position: relative; height: 44vh; min-height: 17rem; border-radius: 0.2rem; overflow: hidden; background: #c7d2c0; box-shadow: 0.25rem 0.35rem 0 rgb(0 0 0 / 0.28); touch-action: none; cursor: grab; }
+      .tela canvas { display: block; }
+      .tela .avviso { position: absolute; inset: auto 0.7rem 0.7rem 0.7rem; color: var(--inchiostro); background: rgb(233 237 228 / 0.92); padding: 0.5rem 0.7rem; border-radius: 0.2rem; font-size: 0.95rem; }
+      .tela .zoom { position: absolute; top: 0.6rem; right: 0.6rem; display: grid; gap: 0.4rem; }
+      .tela .zoom button { width: 2.75rem; height: 2.75rem; border: 0.12rem solid var(--inchiostro); border-radius: 50%; background: var(--carta); font-size: 1.3rem; line-height: 1; cursor: pointer; }
+      .etichetta-tela { position: absolute; top: 0.6rem; left: 0.7rem; color: var(--inchiostro); background: rgb(233 237 228 / 0.9); padding: 0.2rem 0.5rem; border-radius: 0.2rem; font-size: 0.9rem; }
+
+      .prove { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
+      .prove .gruppo { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; margin-right: 0.6rem; }
+      .prove span { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.85; }
+      .pulsante { min-height: 2.75rem; padding: 0.45rem 0.8rem 0.3rem; border: 0.12rem solid var(--carta); border-radius: 0.2rem; background: transparent; color: var(--carta); font-family: var(--macchina); cursor: pointer; }
+      .pulsante:hover, .pulsante[aria-pressed="true"] { background: var(--carta); color: var(--inchiostro); }
+      .scheda .pulsante { border-color: var(--inchiostro); color: var(--inchiostro); }
+      .scheda .pulsante:hover { background: var(--inchiostro); color: var(--carta); }
+
+      .numeri { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 0.5rem; margin: 0 0 0.8rem; }
+      .numeri div { border: 0.1rem solid rgb(0 0 0 / 0.25); border-radius: 0.2rem; padding: 0.35rem 0.5rem; }
+      .numeri b { display: block; font-family: var(--titoli); font-weight: 400; font-size: 1.15rem; }
+      .numeri small { font-size: 0.8rem; opacity: 0.75; }
+      .avvisi { list-style: none; padding: 0 !important; margin: 0 0 0.6rem !important; display: grid; gap: 0.35rem; }
+      .avvisi li { margin: 0; padding: 0.35rem 0.55rem; border-left: 0.35rem solid; background: rgb(0 0 0 / 0.05); }
+      .avvisi .errore { border-color: var(--segnale); }
+      .avvisi .attento { border-color: var(--giallo); }
+      .avvisi .bene { border-color: var(--persiane); }
+      .avvisi .nota { border-color: rgb(0 0 0 / 0.35); }
+      .tabella { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+      .tabella th, .tabella td { text-align: left; padding: 0.3rem 0.4rem; border-bottom: 0.06rem solid rgb(0 0 0 / 0.18); vertical-align: middle; }
+      .tabella th { font-weight: 400; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.7; }
+      .tabella select { min-height: 2.4rem; padding: 0.25rem 0.4rem; }
+      .tabella button { min-height: 2.4rem; }
+      .riga { font-family: var(--macchina); background: rgb(0 0 0 / 0.08); padding: 0.6rem 0.7rem; border-radius: 0.2rem; overflow-wrap: anywhere; user-select: all; }
+      .azioni { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.8rem; }
+      .risultato { margin-top: 0.7rem !important; padding: 0.5rem 0.65rem; border-left: 0.35rem solid var(--persiane); background: rgb(31 111 92 / 0.12); }
+      .risultato.male { border-color: var(--segnale); background: rgb(224 40 30 / 0.1); }
+      .risultato a { color: inherit; }
+      .in-uso { color: var(--persiane); }
+    </style>
+    <script src="../docs/vendor/gsap.min.js"></script>
+  </head>
+  <body>
+    <header class="testa">
+      <p class="sopratitolo">Operazione Trenta · strumenti</p>
+      <h1>Provino dei modelli</h1>
+      <p class="guida">Qui carichi i tuoi modelli 3D e li vedi subito come li mostrerà il gioco: stessi colori a toni netti, stesso contorno d'inchiostro, stesse azioni. Quando ti convince, un pulsante lo mette nel gioco.</p>
+    </header>
+
+    <main class="banco">
+      <section class="palchetto" aria-label="Anteprima">
+        <div class="tela" id="tela">
+          <p class="etichetta-tela" id="etichetta-tela">in codice</p>
+          <div class="zoom">
+            <button type="button" id="zoom-piu" aria-label="Avvicina">+</button>
+            <button type="button" id="zoom-meno" aria-label="Allontana">−</button>
+          </div>
+          <p class="avviso" id="avviso" hidden></p>
+        </div>
+        <div class="prove" id="prove" hidden>
+          <div class="gruppo">
+            <span>Azioni</span>
+            <button class="pulsante" type="button" data-azione="fermo">Fermo</button>
+            <button class="pulsante" type="button" data-azione="schiva">Schiva</button>
+            <button class="pulsante" type="button" data-azione="rialzati">Rialzati</button>
+            <button class="pulsante" type="button" data-azione="cammina" aria-pressed="false">Cammina</button>
+            <button class="pulsante" type="button" data-azione="punta">Punta</button>
+            <button class="pulsante" type="button" data-azione="spavento">Spavento</button>
+            <button class="pulsante" type="button" data-azione="copione">Tutto il copione</button>
+          </div>
+          <div class="gruppo">
+            <span>Viso</span>
+            <button class="pulsante" type="button" data-viso="sorriso">Sorriso</button>
+            <button class="pulsante" type="button" data-viso="sorpreso">Sorpreso</button>
+            <button class="pulsante" type="button" data-viso="aggrottato">Aggrottato</button>
+            <button class="pulsante" type="button" data-viso="ghigno">Ghigno</button>
+            <button class="pulsante" type="button" data-viso="beato">Beato</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="colonna">
+        <details class="scheda">
+          <summary>Che cos'è un file .glb?</summary>
+          <p>È il formato in cui si scambiano i modelli 3D sul web: un file solo che contiene la forma, i colori e le texture, lo scheletro e le animazioni. È la versione "tutto in uno" del formato glTF, un po' come un JPEG lo è per le foto.</p>
+          <p>Lo esportano Blender, Houdini, i generatori AI e quasi tutti i programmi 3D (<em>File → Esporta → glTF 2.0</em>, formato <em>glTF Binary</em>). Il gioco legge solo questo formato.</p>
+        </details>
+
+        <div class="scheda">
+          <h2>1. Che cosa sostituisci</h2>
+          <select id="voce" aria-label="Voce da sostituire"></select>
+          <p class="piccolo" id="nota-voce" style="margin-top: 0.5rem"></p>
+        </div>
+
+        <div class="scheda">
+          <h2>2. Il tuo file</h2>
+          <label class="zona" id="zona">
+            <input type="file" id="file" accept=".glb,model/gltf-binary">
+            <strong>Trascina qui il .glb</strong>
+            <span>oppure tocca per sceglierlo</span>
+          </label>
+          <p class="piccolo" id="stato-file" style="margin-top: 0.5rem">Nessun file caricato: a destra vedi la versione disegnata in codice.</p>
+          <button class="pulsante" type="button" id="scarta" hidden>Scarta questo file</button>
+        </div>
+
+        <div class="scheda" id="foglio-rapporto" hidden>
+          <h2>Che cosa c'è nel file</h2>
+          <div class="numeri" id="numeri"></div>
+          <ul class="avvisi" id="avvisi"></ul>
+          <div id="clip-zona" hidden>
+            <p><strong>Animazioni:</strong> quale clip del file usare per ogni azione.</p>
+            <table class="tabella"><thead><tr><th>Azione</th><th>Clip del file</th></tr></thead><tbody id="clip-righe"></tbody></table>
+          </div>
+        </div>
+
+        <div class="scheda" id="foglio-opzioni" hidden>
+          <h2>3. Regolazioni</h2>
+          <div class="campi">
+            <label>Altezza nel gioco (metri)
+              <input type="number" id="o-altezza" step="0.05" min="0.01" placeholder="come nel file">
+            </label>
+            <label>Giralo (gradi)
+              <input type="number" id="o-gira" step="15" placeholder="0">
+            </label>
+            <label id="campo-testa">Centro del viso da terra (metri)
+              <input type="number" id="o-testa" step="0.02" min="0" placeholder="automatico">
+            </label>
+            <label>Colori
+              <select id="o-stile">
+                <option value="toon">A toni netti, come il gioco</option>
+                <option value="originale">Quelli del file</option>
+              </select>
+            </label>
+            <label class="spunta"><input type="checkbox" id="o-contorno" checked> Contorno d'inchiostro</label>
+            <label class="spunta" id="campo-mirini"><input type="checkbox" id="o-mirini" checked> Mostra dove mira il gioco</label>
+            <label class="spunta largo" id="campo-confronto"><input type="checkbox" id="o-confronto" checked> Affianca la versione disegnata in codice</label>
+          </div>
+        </div>
+
+        <div class="scheda" id="foglio-salva" hidden>
+          <h2>4. Mettilo nel gioco</h2>
+          <div class="campi">
+            <label class="largo">Nome del file nel progetto
+              <input type="text" id="nome-file" spellcheck="false" autocomplete="off">
+            </label>
+          </div>
+          <p class="piccolo" style="margin-top: 0.6rem">Riga che finisce in <code>docs/js/modelli.js</code>:</p>
+          <p class="riga" id="riga"></p>
+          <div id="salva-auto">
+            <div class="azioni">
+              <button class="tasto tasto--segnale" type="button" id="salva">Usa nel gioco</button>
+            </div>
+          </div>
+          <div id="salva-mano" hidden>
+            <p style="margin-top: 0.7rem">Questa pagina è aperta senza il server di lavoro, quindi non può scrivere nel progetto. Fallo a mano:</p>
+            <ul>
+              <li>copia il file in <code>docs/modelli/</code> con il nome scritto sopra;</li>
+              <li>in <code>docs/js/modelli.js</code> sostituisci la riga della voce con quella qui sopra.</li>
+            </ul>
+            <p class="piccolo" style="margin-top: 0.6rem">Per farlo fare alla pagina: <code>python strumenti/servi.py --apri</code></p>
+          </div>
+          <p class="risultato" id="esito" hidden></p>
+        </div>
+
+        <div class="scheda">
+          <h2>Tutte le voci</h2>
+          <table class="tabella">
+            <thead><tr><th>Voce</th><th>Adesso</th><th></th></tr></thead>
+            <tbody id="elenco"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <script type="module">
+      import { THREE, ottieniRenderer, dimensiona, gruppo } from "../docs/js/tre.js";
+      import { MODELLI } from "../docs/js/modelli.js";
+      import { provaModello, togliModello, creaAttore, modelloStatico } from "../docs/js/attori.js";
+      import { creaMondo, pezziInMano } from "../docs/js/mondo.js";
+      import { oggetti } from "../docs/js/pupazzo.js";
+      import { CONFIG } from "../docs/js/config.js";
+
+      const $ = (id) => document.getElementById(id);
+      const PI = Math.PI;
+
+      /* ---------- Le voci ---------- */
+      const GRUPPI = [
+        ["personaggi", "Personaggi"],
+        ["oggetti", "Oggetti e arredi"],
+        ["scena", "Scenografia"],
+      ];
+      const NOTE = {
+        bersaglio: "Il festeggiato: è l'unico che recita (schiva, si rialza, cammina, punta la bottiglia). È anche quello che si vede più da vicino.",
+        cuoco: "Figurante alla griglia: sta fermo e sussulta allo sparo.",
+        signora: "Figurante: sta ferma e sussulta allo sparo.",
+        calvo: "Figurante: sta fermo e sussulta allo sparo.",
+        cameriere: "Il cameriere vero della festa (non sei tu): sta fermo col vassoio.",
+        ragazzo: "Figurante col telefono: sta fermo e sussulta allo sparo.",
+        nonna: "È seduta: il modello deve essere già seduto.",
+        borsalino: "L'uomo sul balcone, visto da lontano.",
+        spritz: "In mano al festeggiato e sul tuo vassoio. Origine alla base del bicchiere.",
+        bottiglia: "Lo spumante del colpo finale. Il tappo deve essere un nodo chiamato \"tappo\".",
+        pistola: "Quella sul tuo vassoio, col mirino ottico. Punta verso −Z, origine sopra l'impugnatura.",
+        coperchio: "Il coperchio di metallo che nasconde la pistola. Origine al centro della base.",
+        mano: "La tua mano destra, chiusa. Origine al centro della presa, avambraccio verso +Z.",
+        vassoio: "Origine al centro, appoggiato a terra.",
+        palloncino3: "Origine al centro del pallone, cifra già dipinta verso +Z.",
+        palloncino0: "È quello che scoppia: origine al centro del pallone.",
+        ambiente: "Tutta la scenografia in un file solo. Deve rispettare le misure scritte in progetto/MODELLI.md.",
+      };
+      const AZIONI = ["fermo", "schiva", "rialzati", "cammina", "punta", "spavento"];
+      const NUMERI = ["altezza", "scala", "giraY", "alzaY", "testaY", "sedutoY"];
+
+      // copia di lavoro di modelli.js: si aggiorna quando salvi
+      const manifesto = {};
+      for (const [g] of GRUPPI) manifesto[g] = { ...(MODELLI[g] || {}) };
+      const voceScritta = (g, n) => {
+        const v = manifesto[g][n];
+        if (!v) return null;
+        return typeof v === "string" ? { file: v } : v.file ? v : null;
+      };
+      const cartella = new URL(`../docs/${MODELLI.cartella || "modelli/"}`, location.href).href;
+
+      function letterale(file, o) {
+        const pezzi = [`file: "${file}"`];
+        for (const k of NUMERI) if (o[k] != null) pezzi.push(`${k}: ${+(+o[k]).toFixed(4)}`);
+        if (o.stile != null) pezzi.push(`stile: "${o.stile}"`);
+        if (o.contorno != null) pezzi.push(`contorno: ${o.contorno}`);
+        for (const k of ["clip", "ossa"]) {
+          if (o[k] && Object.keys(o[k]).length) pezzi.push(`${k}: { ${Object.entries(o[k]).map(([a, v]) => `${a}: "${v}"`).join(", ")} }`);
+        }
+        if (o.morph && Object.keys(o.morph).length) {
+          pezzi.push(`morph: { ${Object.entries(o.morph).map(([a, v]) => `${a}: ${Array.isArray(v) ? `[${v.map((x) => `"${x}"`).join(", ")}]` : `"${v}"`}`).join(", ")} }`);
+        }
+        if (o.presa && Object.keys(o.presa).length) pezzi.push(`presa: { ${Object.entries(o.presa).map(([a, v]) => `${a}: [${v.join(", ")}]`).join(", ")} }`);
+        return pezzi.length === 1 ? `"${file}"` : `{ ${pezzi.join(", ")} }`;
+      }
+
+      /* ---------- Il palchetto 3D ---------- */
+      const tela = $("tela");
+      const r = ottieniRenderer();
+      const scena = new THREE.Scene();
+      scena.background = new THREE.Color("#c7d2c0");
+      scena.add(new THREE.AmbientLight("#ffffff", 0.95));
+      const sole = new THREE.DirectionalLight("#fff6e0", 2.5);
+      sole.position.set(-4, 6, 6);
+      scena.add(sole);
+      const griglia = new THREE.GridHelper(8, 8, "#4f6157", "#a3b1a2");
+      scena.add(griglia);
+      const banco = gruppo();
+      scena.add(banco);
+      const cam = new THREE.PerspectiveCamera(30, 1, 0.02, 600);
+      const orbita = { yaw: 0.55, pitch: 0.12, dist: 5, centro: new THREE.Vector3(0, 0.9, 0) };
+
+      // i due punti che il mirino del gioco aggancia: testa (rosso) e petto (giallo)
+      const mirini = ["#e0281e", "#f2b705"].map((c) => {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 8), new THREE.MeshBasicMaterial({ color: c, wireframe: true, transparent: true, opacity: 0.6, depthTest: false }));
+        m.renderOrder = 10;
+        m.visible = false;
+        scena.add(m);
+        return m;
+      });
+
+      function puntaCam() {
+        const { yaw, pitch, dist, centro } = orbita;
+        cam.position.set(centro.x + Math.sin(yaw) * Math.cos(pitch) * dist, centro.y + Math.sin(pitch) * dist, centro.z + Math.cos(yaw) * Math.cos(pitch) * dist);
+        cam.lookAt(centro);
+      }
+      function misura() {
+        if (!r) return;
+        const b = tela.getBoundingClientRect();
+        dimensiona(Math.max(1, Math.round(b.width)), Math.max(1, Math.round(b.height)), 2);
+        cam.aspect = b.width / Math.max(1, b.height);
+        cam.updateProjectionMatrix();
+      }
+      const scatolaVista = new THREE.Box3();
+      /** Inquadra tutto quello che c'è sul banco. */
+      function inquadra() {
+        banco.updateMatrixWorld(true);
+        scatolaVista.makeEmpty();
+        banco.traverse((n) => n.isMesh && !n.userData.contorno && n.visible && scatolaVista.expandByObject(n));
+        if (scatolaVista.isEmpty()) scatolaVista.set(new THREE.Vector3(-0.5, 0, -0.5), new THREE.Vector3(0.5, 1.8, 0.5));
+        const grande = scatolaVista.getSize(new THREE.Vector3());
+        scatolaVista.getCenter(orbita.centro);
+        // la sfera che contiene tutto deve stare nel lato più stretto dell'inquadratura, da qualunque parte si giri
+        const mezzoAngolo = Math.atan(Math.tan((cam.fov * PI) / 360) * Math.min(1, Math.max(0.4, cam.aspect)));
+        orbita.dist = Math.max(0.25, (grande.length() / 2 / Math.sin(mezzoAngolo)) * 1.08);
+        // la griglia ha quadretti da un metro; per le cose piccole da dieci centimetri
+        const passo = Math.max(grande.x, grande.y, grande.z) < 0.7 ? 0.1 : 1;
+        griglia.scale.setScalar(passo);
+        griglia.position.y = Math.min(0, scatolaVista.min.y);
+      }
+
+      if (r) {
+        tela.prepend(r.domElement);
+        new ResizeObserver(misura).observe(tela);
+        misura();
+        // trascinare per girare intorno, rotella o pulsanti per avvicinarsi
+        let presa = null;
+        tela.addEventListener("pointerdown", (e) => {
+          if (e.target.closest("button")) return;
+          presa = { id: e.pointerId, x: e.clientX, y: e.clientY };
+          try {
+            tela.setPointerCapture(e.pointerId);
+          } catch {
+            /* niente */
+          }
+        });
+        tela.addEventListener("pointermove", (e) => {
+          if (!presa || e.pointerId !== presa.id) return;
+          orbita.yaw -= (e.clientX - presa.x) * 0.008;
+          orbita.pitch = Math.max(-0.25, Math.min(1.35, orbita.pitch + (e.clientY - presa.y) * 0.006));
+          presa.x = e.clientX;
+          presa.y = e.clientY;
+        });
+        for (const ev of ["pointerup", "pointercancel"]) tela.addEventListener(ev, () => (presa = null));
+        tela.addEventListener("wheel", (e) => (e.preventDefault(), (orbita.dist *= Math.exp(e.deltaY * 0.001))), { passive: false });
+        $("zoom-piu").addEventListener("click", () => (orbita.dist *= 0.8));
+        $("zoom-meno").addEventListener("click", () => (orbita.dist *= 1.25));
+      } else {
+        $("avviso").hidden = false;
+        $("avviso").textContent = "Questo browser non disegna in 3D (WebGL spento): il provino non può mostrare il modello.";
+      }
+
+      /* ---------- Le versioni disegnate in codice, per il confronto ---------- */
+      // si crea il mondo una volta, prima di caricare qualunque modello: qui dentro tutto è in codice
+      const figure = creaMondo(CONFIG).tutti;
+      for (const a of Object.values(figure)) {
+        a.radice.removeFromParent();
+        a.radice.position.set(0, 0, 0);
+        a.radice.rotation.set(0, 0, 0);
+        if (a.ombra) a.ombra.removeFromParent();
+      }
+      const inCodice = (g, n) => {
+        if (g === "personaggi") return figure[n] ? figure[n].radice : null;
+        const crea = g === "oggetti" ? oggetti[n] || pezziInMano[n] : null;
+        return crea ? crea() : null;
+      };
+
+      /* ---------- Stato ---------- */
+      const stato = {
+        gruppo: "personaggi",
+        voce: "bersaglio",
+        fileNuovo: null, // File appena caricato, non ancora nel progetto
+        url: null, // da dove leggere il modello (blob o docs/modelli/...)
+        peso: 0,
+        testa: null, // intestazione JSON del .glb
+        extra: {}, // opzioni scritte a mano in modelli.js che qui non hanno un campo
+        clip: {}, // clip scelte a mano per le azioni
+      };
+      let attore = null;
+      let giro = 0;
+      let puoScrivere = false;
+      let cammina = false;
+      const inCoda = []; // i passi del copione ancora da fare
+      const tastoCammina = document.querySelector('[data-azione="cammina"]');
+
+      /* ---------- Lettura del file ---------- */
+      /** L'intestazione JSON di un .glb: dice quali estensioni usa, senza aprire tutto. */
+      function intestazione(buffer) {
+        try {
+          const v = new DataView(buffer);
+          if (v.byteLength < 20 || v.getUint32(0, true) !== 0x46546c67 || v.getUint32(16, true) !== 0x4e4f534a) return null;
+          return JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 20, v.getUint32(12, true))));
+        } catch {
+          return null;
+        }
+      }
+      const NON_LETTE = {
+        KHR_draco_mesh_compression: "compressione Draco",
+        EXT_meshopt_compression: "compressione Meshopt",
+        KHR_meshopt_compression: "compressione Meshopt",
+        KHR_texture_basisu: "texture KTX2",
+      };
+
+      function opzioniScelte() {
+        const o = { ...stato.extra };
+        const num = (id) => ($(id).value === "" ? null : +$(id).value);
+        if (num("o-altezza") != null) o.altezza = num("o-altezza");
+        else delete o.altezza;
+        if (num("o-gira")) o.giraY = +((num("o-gira") * PI) / 180).toFixed(4);
+        else delete o.giraY;
+        if (stato.gruppo === "personaggi" && num("o-testa") != null) o.testaY = num("o-testa");
+        else delete o.testaY;
+        if ($("o-stile").value === "originale") o.stile = "originale";
+        else delete o.stile;
+        // il contorno c'è di suo per personaggi e oggetti, non per la scenografia
+        const diSuo = stato.gruppo !== "scena";
+        if ($("o-contorno").checked !== diSuo) o.contorno = $("o-contorno").checked;
+        else delete o.contorno;
+        const clip = Object.fromEntries(Object.entries(stato.clip).filter(([, v]) => v));
+        if (Object.keys(clip).length) o.clip = clip;
+        else delete o.clip;
+        return o;
+      }
+      const nomeFile = () => $("nome-file").value.trim();
+      const nomeValido = (n) => /^[A-Za-z0-9][A-Za-z0-9_-]{0,59}\.glb$/.test(n);
+
+      /* ---------- Mostrare ---------- */
+      function svuota() {
+        if (attore) attore.ferma();
+        attore = null;
+        for (const c of inCoda.splice(0)) c.kill();
+        if (cammina) {
+          cammina = false;
+          tastoCammina.setAttribute("aria-pressed", "false");
+        }
+        for (const f of [...banco.children]) banco.remove(f);
+        for (const m of mirini) m.visible = false;
+        $("prove").hidden = true;
+        $("avviso").hidden = true;
+      }
+
+      async function mostra({ tieniVista = false } = {}) {
+        if (!r) return;
+        const mio = ++giro;
+        const { gruppo: g, voce } = stato;
+        let dati = null;
+        let guasto = null;
+        if (stato.url) {
+          const nonLette = stato.testa ? [...new Set([...(stato.testa.extensionsRequired || []), ...(stato.testa.extensionsUsed || [])])].filter((e) => NON_LETTE[e]) : [];
+          if (nonLette.length) guasto = `Il file usa ${nonLette.map((e) => NON_LETTE[e]).join(" e ")}: il gioco non la legge. Riesportalo senza compressione.`;
+          else {
+            try {
+              dati = await provaModello(g, voce, { file: nomeFile() || "prova.glb", ...opzioniScelte() }, stato.url);
+            } catch (e) {
+              guasto = `Non riesco a leggere il file (${e && e.message ? e.message : e}).`;
+            }
+          }
+        }
+        if (mio !== giro) return;
+        if (!dati) togliModello(g, voce);
+        svuota();
+
+        const codice = inCodice(g, voce);
+        let mostrato = null;
+        if (dati && g === "personaggi") {
+          attore = creaAttore(voce, { seduto: voce === "nonna" });
+          mostrato = attore.radice;
+          banco.add(mostrato);
+          if (codice && $("o-confronto").checked) {
+            codice.position.set(-Math.max(1, attore.altezza * 0.6), 0, 0);
+            banco.add(codice);
+          }
+          $("prove").hidden = false;
+        } else if (dati) {
+          mostrato = modelloStatico(voce, g);
+          banco.add(mostrato);
+          if (codice && $("o-confronto").checked) {
+            const largo = new THREE.Box3().setFromObject(mostrato).getSize(new THREE.Vector3()).x;
+            codice.position.set(-Math.max(0.15, largo * 1.2), 0, 0);
+            banco.add(codice);
+          }
+        } else if (codice) {
+          codice.position.set(0, 0, 0);
+          banco.add(codice);
+          if (g === "personaggi") {
+            attore = figure[voce];
+            $("prove").hidden = false;
+          }
+        }
+        $("etichetta-tela").textContent = dati ? "il tuo modello" + (banco.children.length > 1 ? " (a destra) e la versione in codice" : "") : codice ? "versione disegnata in codice" : "disegnato dentro la scena";
+        if (guasto || (!dati && !codice)) {
+          $("avviso").hidden = false;
+          $("avviso").textContent = guasto || "Questo pezzo è disegnato dentro la scena: guardalo nel gioco. Carica un file per vederlo qui.";
+        }
+        if (!tieniVista) inquadra();
+        rapporto(dati, guasto);
+        aggiornaSalva(!!dati);
+      }
+
+      /* ---------- Il rapporto ---------- */
+      const fmtPeso = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+      function rapporto(dati, guasto) {
+        const foglio = $("foglio-rapporto");
+        foglio.hidden = !stato.url;
+        $("foglio-opzioni").hidden = !stato.url;
+        if (!stato.url) return;
+        const numeri = $("numeri");
+        const avvisi = $("avvisi");
+        numeri.replaceChildren();
+        avvisi.replaceChildren();
+        $("clip-zona").hidden = true;
+        const dato = (valore, cosa) => {
+          const d = document.createElement("div");
+          d.innerHTML = `<b></b><small></small>`;
+          d.firstChild.textContent = valore;
+          d.lastChild.textContent = cosa;
+          numeri.append(d);
+        };
+        const dici = (tipo, testo) => {
+          const li = document.createElement("li");
+          li.className = tipo;
+          li.textContent = testo;
+          avvisi.append(li);
+        };
+        const personaggio = stato.gruppo === "personaggi";
+        dato(fmtPeso(stato.peso), "peso del file");
+        if (guasto) return dici("errore", guasto);
+
+        let triangoli = 0;
+        let mesh = 0;
+        let trasparenti = 0;
+        let texMax = 0;
+        let pelle = false;
+        let tappo = false;
+        const materiali = new Set();
+        const ossa = new Set();
+        dati.scena.traverse((n) => {
+          if (n.isBone) ossa.add(n);
+          if (/^tappo$/i.test(n.name)) tappo = true;
+          if (!n.isMesh || n.userData.contorno) return;
+          mesh++;
+          triangoli += (n.geometry.index ? n.geometry.index.count : n.geometry.attributes.position.count) / 3;
+          if (n.isSkinnedMesh) pelle = true;
+          for (const m of [].concat(n.material)) {
+            materiali.add(m);
+            if (m.transparent || m.alphaTest > 0) trasparenti++;
+            if (m.map && m.map.image) texMax = Math.max(texMax, m.map.image.width || 0, m.map.image.height || 0);
+          }
+        });
+        // la misura l'ha già presa il gioco, sulla copia in scena
+        const copiaInScena = attore && attore.tipo === "modello" ? attore.corpo.children[0] : banco.children.find((f) => f.userData.misuraFile);
+        const grande = new THREE.Vector3().fromArray((copiaInScena && copiaInScena.userData.misuraFile) || [0, 0, 0]);
+        // il gioco dà a ogni pezzo il suo materiale a toni netti: quelli veri del file si contano nell'intestazione
+        const quantiMateriali = stato.testa && stato.testa.materials ? stato.testa.materials.length : materiali.size;
+        dato(Math.round(triangoli).toLocaleString("it-IT"), "triangoli");
+        dato(String(quantiMateriali), quantiMateriali === 1 ? "materiale" : "materiali");
+        dato(`${grande.x.toFixed(2)} × ${grande.y.toFixed(2)} × ${grande.z.toFixed(2)}`, "metri nel file (larg. × alt. × prof.)");
+        if (texMax) dato(`${texMax} px`, "texture più grande");
+        if (ossa.size) dato(String(ossa.size), "ossa");
+
+        // peso e misure
+        const tettoPeso = personaggio ? 800 * 1024 : stato.gruppo === "scena" ? 2 * 1048576 : 300 * 1024;
+        if (stato.peso > tettoPeso * 2) dici("errore", `File pesante (${fmtPeso(stato.peso)}): si apre dal telefono, con la rete mobile. Meglio stare sotto ${fmtPeso(tettoPeso)}.`);
+        else if (stato.peso > tettoPeso) dici("attento", `Un po' pesante (${fmtPeso(stato.peso)}): l'ideale è sotto ${fmtPeso(tettoPeso)}.`);
+        if (triangoli > (personaggio ? 15000 : 60000)) dici("attento", `Tanti triangoli (${Math.round(triangoli).toLocaleString("it-IT")}): su un telefono di fascia media meglio meno di ${personaggio ? "15 000" : "60 000"}.`);
+        if (texMax > 1024) dici("attento", `Texture da ${texMax} px: basta 1024.`);
+        if (personaggio && quantiMateriali > 2) dici("attento", `${quantiMateriali} materiali: ognuno costa una passata di disegno in più, e il contorno la raddoppia. Meglio uno o due.`);
+        if (trasparenti) dici("nota", "Ci sono materiali trasparenti o a ritaglio (ciglia, capelli a carte, vetri): quelle parti restano senza contorno.");
+        if (personaggio && (grande.y > 3 || grande.y < 0.3) && $("o-altezza").value === "") dici("errore", `Nel file è alto ${grande.y.toFixed(2)} m: probabilmente è in centimetri. Scrivi l'altezza giusta nelle regolazioni.`);
+        else if (personaggio && (grande.y > 3 || grande.y < 0.3)) dici("nota", `Nel file è alto ${grande.y.toFixed(2)} m: il gioco lo riporta a ${$("o-altezza").value} m.`);
+
+        if (personaggio && attore && attore.diagnosi) {
+          const d = attore.diagnosi;
+          const clip = attore.clipTrovate;
+          if (!pelle) dici("nota", "Modello senza scheletro: va bene lo stesso. Il gioco muove tutto il corpo (lo schiaccia per schivare, lo fa ondeggiare per camminare).");
+          else {
+            if (!d.clip.length) dici("attento", "C'è lo scheletro ma nessuna animazione: resterà nella posa del file, di solito a braccia aperte (posa a T).");
+            else if (!clip.fermo) dici("errore", "Manca la clip d'attesa (fermo / idle): senza, il personaggio resta in posa a T. Scegline una nella tabella qui sotto, oppure aggiungila nel programma 3D.");
+            if (d.clip.length) {
+              const servono = stato.voce === "bersaglio" ? ["schiva", "rialzati", "cammina", "punta"] : ["spavento"];
+              const mancano = servono.filter((a) => !clip[a]);
+              if (mancano.length) dici("nota", `Senza clip per: ${mancano.join(", ")}. Il gioco ripiega su un movimento semplice di tutto il corpo.`);
+              else dici("bene", "Tutte le azioni che servono a questa voce hanno la loro clip.");
+            }
+            dici(d.ossa.testa ? "bene" : "attento", d.ossa.testa ? `Testa riconosciuta: osso "${d.ossa.testa}". Controlla che la sfera rossa stia sul viso; se no, scrivi il centro del viso nelle regolazioni.` : "Osso della testa non riconosciuto: scrivi il centro del viso nelle regolazioni, così il mirino sa dove guardare.");
+            const mani = [d.ossa.manoDx && `destra "${d.ossa.manoDx}"`, d.ossa.manoSx && `sinistra "${d.ossa.manoSx}"`].filter(Boolean);
+            dici(mani.length === 2 ? "bene" : "attento", mani.length ? `Mani riconosciute: ${mani.join(", ")}.` : "Ossa delle mani non riconosciute: bicchiere e bottiglia resteranno sospesi davanti al petto.");
+          }
+          const visi = d.morph.flatMap((m) => Object.entries(m.espressioni).filter(([, nomi]) => nomi.length));
+          if (visi.length) dici("bene", `Espressioni del viso trovate: ${[...new Set(visi.map(([e]) => e))].join(", ")}.`);
+          else dici("nota", "Nessuna espressione del viso (morph): il viso non cambia, le battute si capiscono lo stesso dai testi.");
+
+          if (d.clip.length) {
+            $("clip-zona").hidden = false;
+            const righe = $("clip-righe");
+            righe.replaceChildren();
+            for (const azione of AZIONI) {
+              const tr = document.createElement("tr");
+              const scelta = document.createElement("select");
+              scelta.setAttribute("aria-label", `Clip per ${azione}`);
+              const auto = new Option(stato.clip[azione] ? "scegli da solo" : `scelta dal gioco: ${clip[azione] || "nessuna"}`, "");
+              scelta.append(auto, ...d.clip.map((c) => new Option(`${c.nome} (${c.durata.toFixed(1)} s)`, c.nome)));
+              scelta.value = stato.clip[azione] || "";
+              scelta.addEventListener("change", () => {
+                stato.clip[azione] = scelta.value;
+                mostra({ tieniVista: true });
+              });
+              const td1 = document.createElement("td");
+              td1.textContent = azione;
+              const td2 = document.createElement("td");
+              td2.append(scelta);
+              tr.append(td1, td2);
+              righe.append(tr);
+            }
+          }
+        }
+        // gli oggetti hanno posto e gesti fissi nel gioco: conta che siano grandi come quelli in codice
+        const gemello = stato.gruppo === "oggetti" ? inCodice("oggetti", stato.voce) : null;
+        const mio = banco.children.find((f) => f.userData.misuraFile);
+        if (gemello && mio) {
+          const ingombro = (o) => {
+            o.updateMatrixWorld(true);
+            const b = new THREE.Box3();
+            o.traverse((n) => n.isMesh && !n.userData.contorno && b.expandByObject(n));
+            return b.getSize(new THREE.Vector3());
+          };
+          const a = ingombro(mio);
+          const c = ingombro(gemello);
+          const quanto = Math.max(a.x, a.y, a.z) / Math.max(c.x, c.y, c.z, 0.001);
+          const metri = (v) => `${v.x.toFixed(2)} × ${v.y.toFixed(2)} × ${v.z.toFixed(2)} m`;
+          if (quanto > 1.3 || quanto < 0.7) dici(stato.voce in pezziInMano ? "errore" : "attento", `Nel gioco sarà ${metri(a)}, la versione in codice è ${metri(c)}. Posto e gesti sono pensati per quelle misure: scrivi l'altezza giusta nelle regolazioni.`);
+          else dici("bene", `Misure vicine a quelle della versione in codice (${metri(c)}).`);
+        }
+        if (stato.voce === "bottiglia") dici(tappo ? "bene" : "nota", tappo ? "Trovato il nodo \"tappo\": sarà lui a partire." : "Nessun nodo chiamato \"tappo\": il gioco ne aggiunge uno suo.");
+        if (!avvisi.children.length) dici("bene", "Niente da segnalare.");
+      }
+
+      /* ---------- Salvare ---------- */
+      function aggiornaSalva(pronto) {
+        $("foglio-salva").hidden = !pronto;
+        if (!pronto) return;
+        $("salva-auto").hidden = !puoScrivere;
+        $("salva-mano").hidden = puoScrivere;
+        const n = nomeFile();
+        $("riga").textContent = `${stato.voce}: ${letterale(n || "nome.glb", opzioniScelte())},`;
+      }
+      function esito(testo, male = false, html = false) {
+        const e = $("esito");
+        e.hidden = !testo;
+        e.classList.toggle("male", male);
+        if (html) e.innerHTML = testo;
+        else e.textContent = testo;
+      }
+      $("salva").addEventListener("click", async () => {
+        const n = nomeFile();
+        if (!nomeValido(n)) return esito("Il nome del file può avere solo lettere, numeri e trattini, e deve finire in .glb.", true);
+        const opzioni = opzioniScelte();
+        esito("Salvo…");
+        try {
+          const risposta = await fetch(`/strumenti/api/salva?voce=${encodeURIComponent(stato.voce)}&file=${encodeURIComponent(n)}`, {
+            method: "POST",
+            headers: { "X-Operazione-Trenta": "provino", "X-Opzioni": encodeURIComponent(JSON.stringify(opzioni)) },
+            body: stato.fileNuovo || null,
+          });
+          const dati = await risposta.json();
+          if (!dati.ok) return esito(dati.errore || "Non sono riuscito a salvare.", true);
+          manifesto[stato.gruppo][stato.voce] = { file: n, ...opzioni };
+          stato.fileNuovo = null;
+          $("scarta").hidden = true;
+          stato.url = cartella + n;
+          elenco();
+          $("stato-file").textContent = `In uso nel gioco: docs/modelli/${n}`;
+          esito(`Fatto: <strong>docs/modelli/${n}</strong> è nel progetto e il gioco lo usa per «${stato.voce}». Guardalo: <a href="../docs/?scena=cameriere">da cameriere</a>, <a href="../docs/?scena=tetto">dal tetto</a>, <a href="../docs/">dall'inizio</a>.`, false, true);
+        } catch (e) {
+          esito(`Non sono riuscito a salvare (${e.message}).`, true);
+        }
+      });
+
+      async function togli(g, n) {
+        try {
+          const risposta = await fetch(`/strumenti/api/togli?voce=${encodeURIComponent(n)}`, { method: "POST", headers: { "X-Operazione-Trenta": "provino" } });
+          const dati = await risposta.json();
+          if (!dati.ok) return alert(dati.errore || "Non sono riuscito a toglierlo.");
+          manifesto[g][n] = null;
+          elenco();
+          if (stato.gruppo === g && stato.voce === n) scegli(g, n);
+        } catch (e) {
+          alert(`Non sono riuscito a toglierlo (${e.message}).`);
+        }
+      }
+
+      /* ---------- Scelta della voce e del file ---------- */
+      function elenco() {
+        const corpo = $("elenco");
+        corpo.replaceChildren();
+        for (const [g] of GRUPPI) {
+          for (const n of Object.keys(manifesto[g])) {
+            const v = voceScritta(g, n);
+            const tr = document.createElement("tr");
+            const td1 = document.createElement("td");
+            const apri = document.createElement("button");
+            apri.type = "button";
+            apri.className = "pulsante";
+            apri.textContent = n;
+            apri.addEventListener("click", () => {
+              scegli(g, n);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            });
+            td1.append(apri);
+            const td2 = document.createElement("td");
+            td2.textContent = v ? v.file : "disegno in codice";
+            if (v) td2.className = "in-uso";
+            const td3 = document.createElement("td");
+            if (v && puoScrivere) {
+              const via = document.createElement("button");
+              via.type = "button";
+              via.className = "pulsante";
+              via.textContent = "Torna al codice";
+              via.addEventListener("click", () => togli(g, n));
+              td3.append(via);
+            }
+            tr.append(td1, td2, td3);
+            corpo.append(tr);
+          }
+        }
+      }
+
+      function campiPer(g, v) {
+        const o = v || {};
+        $("o-altezza").value = o.altezza != null ? o.altezza : v ? "" : g === "personaggi" ? 1.8 : "";
+        $("o-gira").value = o.giraY ? Math.round((o.giraY * 180) / PI) : "";
+        $("o-testa").value = o.testaY != null ? o.testaY : "";
+        $("o-stile").value = o.stile === "originale" ? "originale" : "toon";
+        $("o-contorno").checked = o.contorno != null ? !!o.contorno : g !== "scena";
+        $("campo-testa").hidden = g !== "personaggi";
+        $("campo-mirini").hidden = g !== "personaggi";
+        $("campo-confronto").hidden = g === "scena";
+        stato.clip = { ...(o.clip || {}) };
+        // le opzioni che qui non hanno un campo restano come sono scritte in modelli.js
+        stato.extra = {};
+        for (const k of ["scala", "alzaY", "sedutoY", "ossa", "morph", "presa"]) if (o[k] != null) stato.extra[k] = o[k];
+      }
+
+      /** Passa a un'altra voce. Un file appena caricato e non ancora salvato resta in mano. */
+      async function scegli(g, n) {
+        togliModello(stato.gruppo, stato.voce);
+        stato.gruppo = g;
+        stato.voce = n;
+        $("voce").value = `${g}/${n}`;
+        $("nota-voce").textContent = NOTE[n] || (g === "oggetti" ? "Arredo o oggetto: origine a terra (per gli oggetti in mano, nel punto di presa)." : "");
+        esito("");
+        const v = voceScritta(g, n);
+        if (stato.fileNuovo) {
+          campiPer(g, null);
+          $("nome-file").value = `${n}.glb`;
+        } else if (v) {
+          campiPer(g, v);
+          $("nome-file").value = v.file;
+          stato.url = cartella + v.file;
+          $("stato-file").textContent = `In uso nel gioco: docs/modelli/${v.file}`;
+          try {
+            const buffer = await (await fetch(stato.url)).arrayBuffer();
+            stato.peso = buffer.byteLength;
+            stato.testa = intestazione(buffer);
+          } catch {
+            stato.peso = 0;
+            stato.testa = null;
+          }
+        } else {
+          campiPer(g, null);
+          $("nome-file").value = `${n}.glb`;
+          stato.url = null;
+          $("stato-file").textContent = "Nessun file caricato: a destra vedi la versione disegnata in codice.";
+        }
+        mostra();
+      }
+
+      async function carica(file) {
+        if (!file) return;
+        if (!/\.glb$/i.test(file.name)) {
+          $("stato-file").textContent = `"${file.name}" non è un .glb. Dal programma 3D esporta in glTF binario (.glb).`;
+          return;
+        }
+        if (stato.url && stato.url.startsWith("blob:")) URL.revokeObjectURL(stato.url);
+        const buffer = await file.arrayBuffer();
+        stato.fileNuovo = file;
+        stato.url = URL.createObjectURL(file);
+        stato.peso = file.size;
+        stato.testa = intestazione(buffer);
+        $("stato-file").textContent = `Caricato: ${file.name} (${fmtPeso(file.size)}). Non è ancora nel gioco.`;
+        $("scarta").hidden = false;
+        esito("");
+        // se il file si chiama come una voce (bersaglio.glb), è quasi certamente quella
+        const base = file.name.replace(/\.glb$/i, "");
+        const trovata = GRUPPI.map(([g]) => g).find((g) => base in manifesto[g]);
+        if (trovata && (trovata !== stato.gruppo || base !== stato.voce)) return scegli(trovata, base);
+        campiPer(stato.gruppo, null);
+        $("nome-file").value = `${stato.voce}.glb`;
+        mostra();
+      }
+
+      $("scarta").addEventListener("click", () => {
+        if (stato.url && stato.url.startsWith("blob:")) URL.revokeObjectURL(stato.url);
+        stato.fileNuovo = null;
+        stato.url = null;
+        $("scarta").hidden = true;
+        scegli(stato.gruppo, stato.voce);
+      });
+
+      // menu delle voci
+      const menu = $("voce");
+      for (const [g, titolo] of GRUPPI) {
+        const og = document.createElement("optgroup");
+        og.label = titolo;
+        for (const n of Object.keys(manifesto[g])) og.append(new Option(n, `${g}/${n}`));
+        menu.append(og);
+      }
+      menu.addEventListener("change", () => scegli(...menu.value.split("/")));
+
+      // file: dal pulsante o trascinato ovunque nella pagina
+      $("file").addEventListener("change", (e) => (carica(e.target.files[0]), (e.target.value = "")));
+      let dentro = 0;
+      window.addEventListener("dragenter", (e) => (e.preventDefault(), dentro++, document.body.classList.add("trascina")));
+      window.addEventListener("dragleave", () => --dentro <= 0 && ((dentro = 0), document.body.classList.remove("trascina")));
+      window.addEventListener("dragover", (e) => e.preventDefault());
+      window.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dentro = 0;
+        document.body.classList.remove("trascina");
+        carica(e.dataTransfer.files[0]);
+      });
+
+      // regolazioni: ogni cambio ricarica il modello con le nuove opzioni
+      let attesa = null;
+      const dopoUnAttimo = (tieniVista) => {
+        clearTimeout(attesa);
+        attesa = setTimeout(() => mostra({ tieniVista }), 250);
+      };
+      for (const id of ["o-altezza", "o-gira", "o-testa"]) $(id).addEventListener("input", () => dopoUnAttimo(id !== "o-altezza"));
+      for (const id of ["o-stile", "o-contorno", "o-confronto"]) $(id).addEventListener("change", () => mostra({ tieniVista: id !== "o-confronto" }));
+      $("nome-file").addEventListener("input", () => aggiornaSalva(!$("foglio-salva").hidden));
+
+      /* ---------- Prove delle azioni ---------- */
+      function fai(azione) {
+        if (!attore) return;
+        if (azione === "cammina") {
+          cammina = !cammina;
+          attore.cammina(cammina);
+          tastoCammina.setAttribute("aria-pressed", String(cammina));
+          return;
+        }
+        if (cammina) fai("cammina");
+        if (azione === "fermo") {
+          attore.impugna("dx", null);
+          attore.fai("rialzati");
+          if (attore.tipo === "codice") attore.fai("bracciaGiu");
+        } else if (azione === "punta") {
+          attore.impugna("dx", oggetti.bottiglia(), { segueBraccio: true });
+          attore.fai("punta");
+        } else if (azione === "copione") {
+          // la sequenza del gioco, con gli stessi tempi: si china, si rialza, va via, punta
+          attore.espressione("sorpreso");
+          attore.fai("schiva");
+          for (const c of inCoda.splice(0)) c.kill();
+          const poi = (quando, cosa) => inCoda.push(gsap.delayedCall(quando, cosa));
+          poi(1.5, () => (attore.fai("rialzati"), attore.espressione("aggrottato")));
+          poi(3.0, () => !cammina && fai("cammina"));
+          poi(4.5, () => (cammina && fai("cammina"), attore.espressione("ghigno")));
+          poi(5.2, () => fai("punta"));
+        } else attore.fai(azione);
+      }
+      for (const b of document.querySelectorAll("[data-azione]")) b.addEventListener("click", () => fai(b.dataset.azione));
+      for (const b of document.querySelectorAll("[data-viso]")) b.addEventListener("click", () => attore && attore.espressione(b.dataset.viso));
+
+      /* ---------- Il ciclo di disegno ---------- */
+      let prima = performance.now();
+      function passo(ora) {
+        const dt = Math.min(0.05, (ora - prima) / 1000);
+        prima = ora;
+        if (attore) {
+          attore.aggiorna(dt);
+          const vedi = $("o-mirini").checked && stato.gruppo === "personaggi" && !!stato.url;
+          const punti = vedi ? attore.punti() : [];
+          mirini.forEach((m, i) => {
+            m.visible = !!punti[i];
+            if (punti[i]) {
+              m.position.copy(punti[i].p);
+              m.scale.setScalar(punti[i].r);
+            }
+          });
+        }
+        puntaCam();
+        r.render(scena, cam);
+        requestAnimationFrame(passo);
+      }
+
+      /* ---------- Avvio ---------- */
+      puoScrivere = await fetch("/strumenti/api/stato")
+        .then((x) => (x.ok ? x.json() : null))
+        .then((x) => !!(x && x.scrive))
+        .catch(() => false);
+      elenco();
+      await scegli("personaggi", "bersaglio");
+      if (r) requestAnimationFrame(passo);
+      // per le prove automatiche
+      window.__provino = { stato, carica, scegli, mostra, orbita, get attore() { return attore; } };
+    </script>
+  </body>
+</html>

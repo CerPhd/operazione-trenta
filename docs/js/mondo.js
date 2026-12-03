@@ -577,31 +577,92 @@ function pistolaInCodice() {
   return g;
 }
 
+/* Il coperchio di metallo che nasconde la pistola: una cupola ovale col pomello. Origine al centro della base. */
+const COPERCHIO = { a: 0.115, b: 0.19, h: 0.1 };
+function coperchioInCodice() {
+  const { a, b, h } = COPERCHIO;
+  const g = gruppo();
+  const argento = toon("#cdd6dc", { side: THREE.DoubleSide });
+  const acciaio = toon("#9ba6af");
+  g.add(pezzo(geo.calotta(28, 0, PI / 2), argento, { s: [a, h, b] }));
+  // il bordo che appoggia sul vassoio
+  g.add(pezzo(geo.toro(1, 0.04), acciaio, { p: [0, 0.004, 0], r: [PI / 2, 0, 0], s: [a * 1.01, b * 1.01, 0.12] }, false));
+  // un riflesso chiaro, come sul metallo lucidato
+  g.add(pezzo(geo.calotta(18, 0.4, 0.3, 0.5, 0.8), piatto("#f6fbfd"), { s: [a * 1.012, h * 1.012, b * 1.012] }, false));
+  // il pomello
+  g.add(pezzo(geo.cilindro(0.007, 0.011, 0.02, 10), acciaio, { p: [0, h + 0.008, 0] }, false));
+  g.add(pezzo(geo.sfera(12), toon("#d9aa52"), { p: [0, h + 0.03, 0], s: 0.016 }));
+  g.userData.pomello = [0, h + 0.03, 0];
+  return g;
+}
+
+/*
+ * La mano destra del cameriere: guanto bianco, polsino e manica nera, chiusa attorno a quello che tiene.
+ * Origine al centro della presa; la cosa impugnata ha l'asse lungo y; l'avambraccio va verso +z, un po' in giù.
+ */
+function manoInCodice() {
+  const g = gruppo();
+  const guanto = toon("#f6f3ea");
+  // dorso, a destra dell'impugnatura, e palmo che chiude dietro
+  g.add(pezzo(geo.sfera(14), guanto, { p: [0.035, -0.004, 0.006], s: [0.019, 0.047, 0.043] }));
+  g.add(pezzo(geo.sfera(14), guanto, { p: [0.004, -0.006, 0.052], s: [0.04, 0.042, 0.02] }));
+  // tre dita chiuse davanti, l'indice steso lungo il fianco, il pollice a sinistra
+  for (const y of [-0.037, -0.017, 0.003]) g.add(pezzo(geo.capsula(0.0098, 0.046, 8), guanto, { p: [0.004, y, -0.034], r: [0, 0, PI / 2] }));
+  g.add(pezzo(geo.capsula(0.0095, 0.056, 8), guanto, { p: [0.028, 0.028, -0.036], r: [PI / 2, 0, 0] }));
+  g.add(pezzo(geo.capsula(0.0105, 0.04, 8), guanto, { p: [-0.029, 0.022, 0.004], r: [PI / 2, 0, 0.15] }));
+  // polsino e manica
+  const braccio = gruppo({ p: [0.006, -0.008, 0.058], r: [0.3, 0, 0] });
+  braccio.add(pezzo(geo.cilindro(0.043, 0.04, 0.04, 14), toon("#ffffff"), { p: [0, 0, 0.03], r: [PI / 2, 0, 0] }));
+  braccio.add(pezzo(geo.cilindro(0.06, 0.047, 0.5, 14), toon("#1b1d22"), { p: [0, 0, 0.3], r: [PI / 2, 0, 0] }));
+  g.add(braccio);
+  return g;
+}
+
+/** Le versioni in codice dei pezzi che stanno sul vassoio: servono al provino (strumenti/provino.html) per il confronto. */
+export const pezziInMano = { pistola: pistolaInCodice, coperchio: coperchioInCodice, mano: manoInCodice };
+
 /**
  * Il vassoio che l'infiltrato tiene davanti a sé: va attaccato alla camera.
- * Sopra ci sono uno spritz e la pistola col silenziatore, nascosta dal tovagliolo.
- * userData: tovagliolo (da far volare via), pistola (col mirino ottico) e bocca (da dove parte il colpo).
+ * Sopra ci sono uno spritz e un coperchio di metallo; sotto il coperchio, la pistola col mirino ottico.
+ * userData: pistola, coperchio, mano (nascosta finché non serve) e le pose del gesto, in coordinate del vassoio.
  */
 export function vassoioInMano() {
-  const g = gruppo({ p: [0.03, -0.285, -0.62] });
-  g.add(oggetto("vassoio", () => oggetti.vassoio(0)));
-  g.add(gruppo({ p: [-0.085, 0.016, -0.03] }, oggetto("spritz", oggetti.spritz)));
-  const pistola = gruppo({ p: [0.06, 0.02, -0.02], r: [0, 0, PI / 2] }, oggetto("pistola", pistolaInCodice));
+  const g = gruppo({ p: [0.02, -0.295, -0.62] });
+  // un vassoio largo: deve reggere il coperchio e lo spritz senza che si tocchino
+  g.add(gruppo({ s: 1.2 }, oggetto("vassoio", () => oggetti.vassoio(0))));
+  const piano = 0.021;
+  g.add(gruppo({ p: [-0.105, piano - 0.001, -0.03] }, oggetto("spritz", oggetti.spritz)));
+  // la pistola è coricata sul fianco, tutta sotto il coperchio
+  const riposo = { x: 0.07, y: piano + 0.018, z: 0.03, giro: PI / 2 };
+  const pistola = gruppo({ p: [riposo.x, riposo.y, riposo.z], r: [0, 0, riposo.giro] }, oggetto("pistola", pistolaInCodice));
   g.add(pistola);
-  const tovagliolo = gruppo({ p: [0.06, 0.05, 0.0], r: [0, 0.2, 0] });
-  tovagliolo.add(pezzo(geo.scatola(0.15, 0.01, 0.17), toon("#fbf7ee"), {}));
-  tovagliolo.add(pezzo(geo.scatola(0.01, 0.045, 0.17), toon("#fbf7ee"), { p: [-0.075, -0.02, 0] }, false));
-  tovagliolo.add(pezzo(geo.scatola(0.01, 0.045, 0.17), toon("#fbf7ee"), { p: [0.075, -0.02, 0] }, false));
-  g.add(tovagliolo);
-  const bocca = gruppo({ p: [0.036, 0.02, -0.21] });
-  g.add(bocca);
-  g.userData.tovagliolo = tovagliolo;
-  g.userData.bocca = bocca;
+  const coperchio = gruppo({ p: [riposo.x - 0.0095, piano, riposo.z - 0.05] }, oggetto("coperchio", coperchioInCodice));
+  g.add(coperchio);
+  const mano = oggetto("mano", manoInCodice);
+  mano.visible = false;
+  g.add(mano);
+
+  const pomello = [coperchio.position.x, coperchio.position.y + COPERCHIO.h + 0.03, coperchio.position.z];
+  // la mano arriva da destra, lungo la direzione del suo avambraccio
+  const giro = [-0.45, 0.6, 0];
+  const lungo = [0.539, 0.077, 0.838];
   g.userData.pistola = pistola;
-  // dove sta la pistola sul vassoio e dove sale quando la si impugna (coordinate del vassoio)
-  g.userData.riposo = { x: 0.06, y: 0.02, z: -0.02, giro: PI / 2 };
-  // prima si fa vedere di profilo, a mezz'aria; poi sale all'occhio
-  g.userData.inVista = { x: -0.07, y: 0.22, z: -0.04, giro: -1.05 };
-  g.userData.inMano = { x: -0.03, y: 0.19, z: 0.27, giro: 0 };
+  g.userData.coperchio = coperchio;
+  g.userData.mano = mano;
+  g.userData.riposo = riposo;
+  g.userData.pose = {
+    // 1. sul pomello del coperchio, partendo da fuori campo
+    fuori: { p: pomello.map((v, i) => v + lungo[i] * 0.5), r: giro },
+    pomello: { p: pomello, r: giro },
+    // 2. il coperchio si alza e se ne va a destra
+    alzato: { p: [pomello[0] + 0.02, pomello[1] + 0.13, pomello[2] + 0.03], r: [-0.45, 0.6, -0.2] },
+    via: { p: [pomello[0] + 0.5, pomello[1] + 0.2, pomello[2] + 0.36], r: [-0.5, 0.8, -0.7] },
+    // 3. sull'impugnatura (coordinate della pistola), arrivando da dietro
+    presa: { p: [0, -0.022, 0.05], r: [0.15, 0, 0] },
+    arrivo: { p: [0, -0.2, 0.42], r: [0.15, 0, 0] },
+  };
+  // la pistola si fa vedere di profilo, a mezz'aria, poi sale all'occhio
+  g.userData.inVista = { x: 0.03, y: 0.225, z: -0.1, giro: 1.25 };
+  g.userData.inMano = { x: 0, y: 0.19, z: 0.27, giro: 0 };
   return g;
 }

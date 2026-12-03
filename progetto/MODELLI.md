@@ -4,10 +4,21 @@ Tutto quello che si vede nelle scene 3D è disegnato in codice (`docs/js/pupazzo
 
 Il codice delle scene non tocca mai le ossa o i giunti: parla con un **attore** (`docs/js/attori.js`) e gli chiede azioni ("schiva", "cammina", "punta"). Come l'attore le esegue dipende da cosa c'è nel file.
 
-## Come si fa
+## Che cos'è un `.glb`
+
+È il formato in cui si salva un modello 3D pronto da mostrare: **un file solo** che contiene la forma (i triangoli), i colori e le immagini dei materiali, lo scheletro e le animazioni. È la versione "binaria" dello standard aperto glTF, quella con tutto dentro; per il 3D sul web è quello che il JPEG è per le foto. Lo esportano Blender, Houdini, i generatori AI e quasi tutti i programmi 3D (*File → Esporta → glTF 2.0*, formato *glTF Binary*). Il gioco legge solo questo formato: un `.fbx` o un `.obj` vanno prima convertiti, per esempio aprendoli in Blender ed esportandoli.
+
+## Come si fa: con il provino
+
+1. Avvia il server di lavoro: `python strumenti/servi.py --apri` (su Windows: doppio clic su `strumenti/provino.bat`). Si apre `strumenti/provino.html`.
+2. Scegli la voce da sostituire e trascina il tuo `.glb` nella pagina. Lo vedi subito come lo mostrerà il gioco (toni netti, contorno), accanto alla versione in codice, con i due punti che il mirino aggancia.
+3. Leggi il rapporto: peso, triangoli, materiali, ossa trovate, quale clip è stata abbinata a ogni azione, morph, e gli avvisi (compressioni che il gioco non legge, file troppo pesante, misure strane). Prova azioni ed espressioni con i pulsanti; se una clip è abbinata male, la correggi dal menu.
+4. "Usa nel gioco" copia il file in `docs/modelli/` e scrive la voce in `docs/js/modelli.js`. "Torna al codice", nell'elenco in fondo, la rimette com'era.
+
+## Come si fa: a mano
 
 1. Esporta il modello in **glTF binario (`.glb`)** e copialo in `docs/modelli/`.
-2. In `docs/js/modelli.js` sostituisci `null` con il nome del file o con un oggetto di opzioni:
+2. In `docs/js/modelli.js` sostituisci `null` con il nome del file o con un oggetto di opzioni (ogni voce su una riga sola, altrimenti il provino non riesce più a riscriverla):
 
 ```js
 personaggi: {
@@ -26,7 +37,8 @@ La sostituzione è stata provata con un modello con scheletro, clip e morph (il 
 | Gruppo | Voci |
 |---|---|
 | `personaggi` | `bersaglio`, `cuoco`, `signora`, `calvo`, `cameriere`, `ragazzo`, `nonna`, `borsalino` |
-| `oggetti` in mano | `spritz`, `calice`, `bottiglia`, `vassoio`, `pinze`, `telefono`, `giornale`, `pistola` |
+| `oggetti` in mano | `spritz`, `calice`, `bottiglia`, `vassoio`, `pinze`, `telefono`, `giornale` |
+| `oggetti` dell'infiltrato | `pistola`, `coperchio`, `mano` (vedi "Chi fa che cosa") |
 | `oggetti` arredo | `tavolo`, `vaso`, `griglia`, `tavoloTorta`, `sedia`, `cipresso`, `palloncino3`, `palloncino0` |
 | `scena` | `ambiente` (tutta la scenografia in un file solo) |
 
@@ -102,7 +114,7 @@ Regole per le clip:
 
 ### Ossa
 
-Servono solo tre ossa, e solo per agganciare le cose: `testa` (mirino e primo piano), `manoDx` e `manoSx` (oggetti in mano). Il gioco le riconosce con i nomi più diffusi (`Head`, `mixamorig:Head`, `head.x`, `RightHand`, `CC_Base_R_Hand`, `hand.R`, `Wrist_R`...), guardando il nome originale del file e ignorando le ossa di servizio (`IK-`, `MCH-`, `ORG-`). Per altri nomi usa `ossa`. Non serve nessuna convenzione sugli assi: l'oggetto in mano resta dritto rispetto al personaggio, qualunque sia l'orientamento dell'osso.
+Servono solo tre ossa, e solo per agganciare le cose: `testa` (mirino e primo piano), `manoDx` e `manoSx` (oggetti in mano). Il gioco le riconosce con i nomi più diffusi (`Head`, `mixamorig:Head`, `head.x`, `RightHand`, `CC_Base_R_Hand`, `hand.R`, `Wrist_R`, `Palm.R`...), guardando il nome originale del file e ignorando le ossa di servizio (`IK-`, `MCH-`, `ORG-`). Per altri nomi usa `ossa`. Non serve nessuna convenzione sugli assi: l'oggetto in mano resta dritto rispetto al personaggio, qualunque sia l'orientamento dell'osso.
 
 Il resto dello scheletro è libero: il gioco non pilota mai le singole ossa di un modello esterno.
 
@@ -115,7 +127,10 @@ Bastano questi cinque, sulla mesh del viso e senza normali dei morph: un profilo
 ### Chi fa che cosa
 
 - **Nonna:** è seduta. Il modello deve essere già seduto (o avere una clip `fermo` seduta); `sedutoY` lo abbassa sulla sedia.
-- **Cameriere infiltrato:** non si vede mai, è chi gioca. Si vedono il suo vassoio, lo spritz e la pistola col mirino ottico (voci `vassoio`, `spritz`, `pistola`). La `pistola` punta verso −Z, con l'origine sopra l'impugnatura; il gioco la mostra di profilo e poi la porta all'occhio.
+- **Cameriere infiltrato:** non si vede mai, è chi gioca. Si vedono il suo vassoio, lo spritz, il coperchio di metallo, la pistola col mirino ottico e la mano che la prende (voci `vassoio`, `spritz`, `coperchio`, `pistola`, `mano`). Le posizioni del gesto sono fisse in `vassoioInMano()` (`docs/js/mondo.js`), quindi questi tre pezzi devono rispettare le misure di quelli in codice:
+  - `pistola`: punta verso −Z, origine sopra l'impugnatura (l'impugnatura scende sotto l'origine, verso +Z). Lunga circa 0,26 m col silenziatore, alta 0,14 col mirino ottico, spessa 0,03. Riposa coricata sul fianco sotto il coperchio: se è più grande lo attraversa.
+  - `coperchio`: cupola ovale, origine al centro della base. Larga 0,23 (X), lunga 0,38 (Z), alta 0,10; il pomello ha il centro 0,13 sopra la base, in asse: la mano va a prenderlo lì.
+  - `mano`: mano destra chiusa a pugno attorno a un'impugnatura, con polso e manica. Origine al centro della presa; quello che stringe ha l'asse lungo Y; l'avambraccio parte verso +Z, un po' in giù, ed è lungo almeno 0,5 m perché esce dall'inquadratura. È un pezzo rigido: non servono ossa né animazioni, la muove il gioco.
 
 ### Cosa NON è sostituibile senza toccare il codice
 
@@ -149,7 +164,7 @@ Misure nominali degli arredi singoli, per chi li sostituisce uno a uno: tavolo t
 
 ## Scena di riferimento
 
-`strumenti/esporta.html` (aperto dall'anteprima locale) scarica la scena in codice come `.glb`: personaggi, arredi e punti di vista sono nodi con un nome. Importala nel tuo programma 3D come sagoma di riferimento per scala e posizioni.
+`strumenti/esporta.html` (aperto dal server di lavoro, vedi `strumenti/LEGGIMI.md`) scarica la scena in codice come `.glb`: personaggi, arredi e punti di vista sono nodi con un nome. Importala nel tuo programma 3D come sagoma di riferimento per scala e posizioni.
 
 ## Con quale programma farli
 

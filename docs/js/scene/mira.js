@@ -343,7 +343,9 @@ export function monta(palco, { CONFIG, vai, dati }) {
       const testo = sulBersaglio ? "Bersaglio" : trovato.etichettaCivile;
       if (etichetta.textContent !== testo) etichetta.textContent = testo;
     }
-    etichetta.hidden = !trovato;
+    // durante il gesto con la pistola il mirino e l'etichetta si fanno da parte
+    etichetta.hidden = !trovato || st.cambio;
+    root.classList.toggle("mira--cambio", st.cambio);
     // il pulsante resta un attimo anche se il mirino scappa, così il tocco non va a vuoto
     if (sulBersaglio && st.daQuanto > 0.1 && st.lente && !st.cambio) mostraSpara(true);
     else if (st.perso > 0.3) mostraSpara(false);
@@ -394,7 +396,7 @@ export function monta(palco, { CONFIG, vai, dati }) {
     if (st.fase !== "mira" || st.cambio || !vassoio || su === st.lente) return;
     st.cambio = true;
     suoni.scatto();
-    const { pistola, tovagliolo, inMano, inVista } = vassoio.userData;
+    const { pistola, coperchio, mano, pose, inMano, inVista } = vassoio.userData;
     const scambia = () => {
       st.lente = su;
       st.vel = 0;
@@ -405,20 +407,47 @@ export function monta(palco, { CONFIG, vai, dati }) {
       mostraSpara(false);
       misura();
     };
+    const metti = (cosa, posa) => {
+      cosa.position.set(...posa.p);
+      cosa.rotation.set(...posa.r);
+    };
+    const porta = (cosa, posa, durata, quando, ease = "power2.out") => {
+      tl.to(cosa.position, { x: posa.p[0], y: posa.p[1], z: posa.p[2], duration: durata, ease }, quando);
+      tl.to(cosa.rotation, { x: posa.r[0], y: posa.r[1], z: posa.r[2], duration: durata, ease }, quando);
+    };
     const tl = s.tl();
     if (su) {
-      if (tovagliolo.visible) {
-        suoni.carta_gira();
-        gsap.to(tovagliolo.position, { y: 0.5, x: 0.3, duration: 0.4, ease: "power2.out" });
-        gsap.to(tovagliolo.rotation, { z: -2.4, x: 1.2, duration: 0.4, onComplete: () => (tovagliolo.visible = false) });
+      let t = 0;
+      mano.visible = true;
+      if (coperchio.visible && coperchio.parent === vassoio) {
+        // la mano prende il pomello, alza il coperchio di metallo e lo porta via
+        vassoio.add(mano);
+        metti(mano, pose.fuori);
+        porta(mano, pose.pomello, 0.16, 0);
+        tl.call(() => (mano.attach(coperchio), suoni.coperchio()), null, 0.16);
+        porta(mano, pose.alzato, 0.14, 0.17, "power2.out");
+        porta(mano, pose.via, 0.2, 0.31, "power2.in");
+        tl.call(() => (coperchio.visible = false), null, 0.51);
+        t = 0.51;
       }
-      // primo tempo: la pistola si alza dal vassoio e si fa vedere di profilo, col suo mirino ottico
-      tl.to(pistola.position, { x: inVista.x, y: inVista.y, z: inVista.z, duration: 0.3, ease: "back.out(1.5)" }, 0)
-        .to(pistola.rotation, { z: 0, y: inVista.giro, duration: 0.3, ease: "power2.out" }, 0)
-        // secondo tempo: sale all'occhio
-        .to(pistola.position, { x: inMano.x, y: inMano.y, z: inMano.z, duration: 0.2, ease: "power2.in" }, 0.72)
-        .to(pistola.rotation, { y: 0, duration: 0.2, ease: "power2.in" }, 0.72)
-        .to(nero, { autoAlpha: 1, duration: 0.1 }, 0.86)
+      // poi torna e impugna la pistola
+      tl.call(
+        () => {
+          pistola.add(mano);
+          metti(mano, pose.arrivo);
+        },
+        null,
+        t,
+      );
+      porta(mano, pose.presa, 0.18, t + 0.001);
+      t += 0.2;
+      // la pistola si alza dal vassoio e si fa vedere di profilo, col suo mirino ottico
+      tl.to(pistola.position, { x: inVista.x, y: inVista.y, z: inVista.z, duration: 0.28, ease: "back.out(1.4)" }, t)
+        .to(pistola.rotation, { z: 0, y: inVista.giro, duration: 0.28, ease: "power2.out" }, t)
+        // poi sale all'occhio
+        .to(pistola.position, { x: inMano.x, y: inMano.y, z: inMano.z, duration: 0.18, ease: "power2.in" }, t + 0.64)
+        .to(pistola.rotation, { y: 0, duration: 0.18, ease: "power2.in" }, t + 0.64)
+        .to(nero, { autoAlpha: 1, duration: 0.1 }, t + 0.76)
         .call(scambia)
         .to(nero, { autoAlpha: 0, duration: 0.14 })
         .call(() => {
@@ -435,10 +464,12 @@ export function monta(palco, { CONFIG, vai, dati }) {
         .call(() => (st.cambio = false));
     }
   }
+  /* La pistola torna coricata sul vassoio, senza più la mano. */
   function posaPistola() {
-    const { pistola, riposo } = vassoio.userData;
+    const { pistola, mano, riposo } = vassoio.userData;
     pistola.position.set(riposo.x, riposo.y, riposo.z);
     pistola.rotation.set(0, 0, riposo.giro);
+    mano.visible = false;
   }
   s.su(arma, "click", () => impugna(!st.lente));
 

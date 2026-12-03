@@ -795,6 +795,9 @@ button {
 .mira--piena .arma {
   bottom: calc(2.6rem + var(--sicuro-giu));
 }
+.mira--cambio .reticolo {
+  opacity: 0;
+}
 .arma--chiama {
   animation: chiama 0.9s ease-in-out infinite;
 }

@@ -45,14 +45,7 @@ export function caricaModelli() {
       await Promise.all(
         lista.map(async ([chiave, voce, g]) => {
           try {
-            const gltf = await entro(loader.loadAsync(new URL(voce.file, base).href), 8000);
-            // luci e camere del programma 3D non servono: la scena ha le sue
-            const via = [];
-            gltf.scene.traverse((n) => (n.isLight || n.isCamera) && via.push(n));
-            for (const n of via) n.removeFromParent();
-            // i personaggi hanno il bordo anche se il file ha spigoli vivi; la scenografia intera no
-            vesti(gltf.scene, { stile: voce.stile, contorno: voce.contorno ?? g !== "scena" });
-            caricati.set(chiave, { scena: gltf.scene, clip: gltf.animations || [], voce });
+            caricati.set(chiave, await leggi(loader, new URL(voce.file, base).href, voce, g));
           } catch (e) {
             console.warn(`Modello "${voce.file}" non caricato, resta la versione in codice.`, e);
           }
@@ -64,6 +57,34 @@ export function caricaModelli() {
     return caricati;
   })();
   return promessa;
+}
+
+/** Legge un .glb e lo prepara come lo vuole il gioco: via luci e camere, toni netti, contorno. */
+async function leggi(loader, url, voce, gruppoNome) {
+  const gltf = await entro(loader.loadAsync(url), 8000);
+  // luci e camere del programma 3D non servono: la scena ha le sue
+  const via = [];
+  gltf.scene.traverse((n) => (n.isLight || n.isCamera) && via.push(n));
+  for (const n of via) n.removeFromParent();
+  // i personaggi hanno il bordo anche se il file ha spigoli vivi; la scenografia intera no
+  vesti(gltf.scene, { stile: voce.stile, contorno: voce.contorno ?? gruppoNome !== "scena" });
+  return { scena: gltf.scene, clip: gltf.animations || [], voce };
+}
+
+/* Per gli strumenti di lavoro (strumenti/provino.html): provare un file senza toccare modelli.js. */
+
+/** Mette un .glb al posto di una voce. `url` può essere un blob. Se il file non si legge, lancia l'errore. */
+export async function provaModello(gruppoNome, nome, voce, url) {
+  const [{ GLTFLoader }, utili] = await Promise.all([import("../vendor/GLTFLoader.js"), import("../vendor/SkeletonUtils.js")]);
+  clona = utili.clone;
+  const dati = await leggi(new GLTFLoader(), url, voce, gruppoNome);
+  caricati.set(`${gruppoNome}/${nome}`, dati);
+  return dati;
+}
+
+/** Toglie il modello di una voce: torna la versione disegnata in codice. */
+export function togliModello(gruppoNome, nome) {
+  caricati.delete(`${gruppoNome}/${nome}`);
 }
 
 const scatola = new THREE.Box3();
@@ -96,6 +117,7 @@ function copia(chiave, aTerra = false) {
   involucro.rotation.y = voce.giraY || 0;
   if (voce.alzaY) involucro.position.y = voce.alzaY;
   involucro.userData.altezza = misura.y * scala;
+  involucro.userData.misuraFile = misura.toArray();
   involucro.userData.clip = c.clip;
   involucro.userData.voce = voce;
   return involucro;
@@ -121,8 +143,8 @@ const pulito = (nome) => nome.replace(/\s/g, "_").replace(/[[\].:/]/g, "");
 
 const OSSA = {
   testa: /(^|[^a-z])(head([._-]?[xm])?|testa)$/i,
-  manoDx: /(^|[^a-z])(right[._ -]?hand|r[._ -]?hand|hand[._ -]?r|wrist[._ -]?r|mano[._ -]?dx)$/i,
-  manoSx: /(^|[^a-z])(left[._ -]?hand|l[._ -]?hand|hand[._ -]?l|wrist[._ -]?l|mano[._ -]?sx)$/i,
+  manoDx: /(^|[^a-z])(right[._ -]?hand|r[._ -]?hand|hand[._ -]?r|wrist[._ -]?r|palm\d?[._ -]?r|mano[._ -]?dx)$/i,
+  manoSx: /(^|[^a-z])(left[._ -]?hand|l[._ -]?hand|hand[._ -]?l|wrist[._ -]?l|palm\d?[._ -]?l|mano[._ -]?sx)$/i,
 };
 // ossa di servizio dei rig (IK, meccanismi): non sono quelle che muovono la mesh
 const DI_SERVIZIO = /^(ik|mch|org)[-_.]/i;
@@ -423,6 +445,15 @@ function attoreModello(nome, modello, opzioni) {
     altezza: alto,
     mixer,
     clipTrovate: Object.fromEntries(Object.entries(azioniClip).map(([azione, a]) => [azione, a.getClip().name])),
+    /** Che cosa il gioco ha riconosciuto nel file: lo legge il provino dei modelli. */
+    diagnosi: {
+      clip: clipDelFile.map((c) => ({ nome: c.name, durata: c.duration })),
+      ossa: Object.fromEntries(Object.entries({ testa: ossa.testa, manoDx: ossa.dx, manoSx: ossa.sx }).map(([k, o]) => [k, o ? nomeVero(o) : null])),
+      morph: facce.map(({ n, mappa }) => {
+        const nomi = Object.keys(n.morphTargetDictionary);
+        return { mesh: n.name, nomi, espressioni: Object.fromEntries(Object.entries(mappa).map(([e, indici]) => [e, indici.map((i) => nomi.find((m) => n.morphTargetDictionary[m] === i))])) };
+      }),
+    },
     espressione(espr) {
       for (const { n, mappa, usati } of facce) {
         const accesi = mappa[espr] || [];
