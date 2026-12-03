@@ -17,6 +17,8 @@ Su Windows basta un doppio clic su `strumenti/provino.bat`. Poi:
 
 Per fermarlo: `Ctrl+C` nella finestra del terminale (o chiuderla).
 
+Non aprirle con un doppio clic sul file `.html` (né dall'anteprima di un editor): dal disco il browser blocca i moduli JavaScript e la pagina resterebbe vuota. In quel caso ogni pagina mostra un avviso con queste istruzioni e, se trova il server acceso, prova a passarci da sola.
+
 ## Cosa c'è
 
 - `provino.html`: la pagina dove si caricano i modelli `.glb`. Scegli la voce da sostituire (festeggiato, nonna, pistola, tavolo...), trascini il file e lo vedi subito come lo mostrerà il gioco, accanto alla versione disegnata in codice. La pagina dice cosa ha riconosciuto (peso, triangoli, materiali, ossa, clip abbinate alle azioni, morph) e segnala i problemi; i pulsanti fanno provare le azioni e le espressioni. "Usa nel gioco" copia il file in `docs/modelli/` e scrive la voce in `docs/js/modelli.js`; "Torna al codice" la rimette a `null`.

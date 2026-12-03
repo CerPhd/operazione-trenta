@@ -51,6 +51,54 @@
     </style>
   </head>
   <body>
+    <!-- fuori-server: inizio -->
+    <!-- Aperta dal disco (doppio clic, anteprima di un editor) la pagina non può caricare il gioco:
+         i moduli JavaScript vogliono un server. Se quello di lavoro è acceso ci si passa da soli,
+         se no si spiega come avviarlo. Tutto in linea: da qui non si carica nessun altro file. -->
+    <style>
+      html.fuori-server body > :not(#fuori-server):not(script) { display: none !important; }
+      #fuori-server { margin: 1rem; padding: 1.2rem 1.4rem; max-width: 46rem; background: #e9ede4; color: #000; border: 3px solid #000; font: 1.05rem/1.5 "Courier New", monospace; }
+      #fuori-server h2 { margin: 0 0 0.6rem; font: 700 1.35rem/1.2 Arial, sans-serif; }
+      #fuori-server p { margin: 0 0 0.6rem; max-width: none; }
+      #fuori-server ol { margin: 0; padding-left: 1.4rem; }
+      #fuori-server a { color: #000; font-weight: 700; }
+    </style>
+    <div id="fuori-server" hidden role="alert">
+      <h2>L'anteprima del link va aperto dal server di lavoro</h2>
+      <p>Aperta così, direttamente dal file, la pagina resta vuota: il browser blocca il 3D e i menu.</p>
+      <p id="fuori-acceso" hidden>Il server è acceso. Se la pagina non si apre da sola, vai a <a id="fuori-link" target="_blank" rel="noopener"></a></p>
+      <ol id="fuori-spento">
+        <li>Nella cartella <b>strumenti</b> fai doppio clic su <b>provino.bat</b> (da terminale: <code>python strumenti/servi.py --apri</code>).</li>
+        <li>Apri <b>http://localhost:8080/strumenti/anteprima.html</b>. Se questa pagina è ancora aperta, ci passa da sola.</li>
+      </ol>
+    </div>
+    <script>
+      (function () {
+        if (/^https?:$/.test(location.protocol)) return;
+        var PAGINA = "anteprima.html";
+        var PORTE = [8080, 8765];
+        var el = function (id) { return document.getElementById(id); };
+        document.documentElement.classList.add("fuori-server");
+        el("fuori-server").hidden = false;
+        (function cerca(i) {
+          if (i >= PORTE.length) return setTimeout(function () { cerca(0); }, 2500);
+          var base = "http://localhost:" + PORTE[i];
+          fetch(base + "/strumenti/api/stato")
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+              if (!d || d.nome !== "operazione-trenta") throw new Error("altro server");
+              var indirizzo = base + "/strumenti/" + PAGINA;
+              el("fuori-link").href = indirizzo;
+              el("fuori-link").textContent = indirizzo;
+              el("fuori-acceso").hidden = false;
+              el("fuori-spento").hidden = true;
+              location.replace(indirizzo);
+            })
+            .catch(function () { cerca(i + 1); });
+        })(0);
+      })();
+    </script>
+    <!-- fuori-server: fine -->
     <h1>Anteprima del link</h1>
     <p>L'immagine che WhatsApp mostra accanto al link (1200 × 630). Si disegna da sola, con i caratteri e la scena del gioco: se cambi il festeggiato o la terrazza, riaprila, scaricala e sostituisci <code>docs/og.jpg</code>.</p>
     <canvas id="carta" width="1200" height="630" role="img" aria-label="Anteprima: il foglio del dossier Operazione Trenta e il bersaglio visto nel cannocchiale"></canvas>

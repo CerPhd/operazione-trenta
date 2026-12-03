@@ -135,11 +135,13 @@ class Gestore(http.server.SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
 
-    def rispondi(self, codice, dati):
+    def rispondi(self, codice, dati, aperta=False):
         corpo = json.dumps(dati, ensure_ascii=False).encode("utf-8")
         self.send_response(codice)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(corpo)))
+        if aperta:
+            self.send_header("Access-Control-Allow-Origin", "*")
         self.end_headers()
         self.wfile.write(corpo)
 
@@ -156,7 +158,9 @@ class Gestore(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         percorso = urllib.parse.urlsplit(self.path).path
         if percorso == "/strumenti/api/stato":
-            return self.rispondi(200, {"scrive": True})
+            # la sola risposta leggibile da fuori: serve alle pagine degli strumenti aperte dal disco
+            # per accorgersi che il server è acceso e passare di qui. Non dice niente del progetto.
+            return self.rispondi(200, {"scrive": True, "nome": "operazione-trenta"}, aperta=True)
         if percorso == "/":
             # la radice porta al gioco, non all'elenco delle cartelle
             self.send_response(302)

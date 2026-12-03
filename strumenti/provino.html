@@ -86,6 +86,54 @@
     <script src="../docs/vendor/gsap.min.js"></script>
   </head>
   <body>
+    <!-- fuori-server: inizio -->
+    <!-- Aperta dal disco (doppio clic, anteprima di un editor) la pagina non può caricare il gioco:
+         i moduli JavaScript vogliono un server. Se quello di lavoro è acceso ci si passa da soli,
+         se no si spiega come avviarlo. Tutto in linea: da qui non si carica nessun altro file. -->
+    <style>
+      html.fuori-server body > :not(#fuori-server):not(script) { display: none !important; }
+      #fuori-server { margin: 1rem; padding: 1.2rem 1.4rem; max-width: 46rem; background: #e9ede4; color: #000; border: 3px solid #000; font: 1.05rem/1.5 "Courier New", monospace; }
+      #fuori-server h2 { margin: 0 0 0.6rem; font: 700 1.35rem/1.2 Arial, sans-serif; }
+      #fuori-server p { margin: 0 0 0.6rem; max-width: none; }
+      #fuori-server ol { margin: 0; padding-left: 1.4rem; }
+      #fuori-server a { color: #000; font-weight: 700; }
+    </style>
+    <div id="fuori-server" hidden role="alert">
+      <h2>Il provino dei modelli va aperto dal server di lavoro</h2>
+      <p>Aperta così, direttamente dal file, la pagina resta vuota: il browser blocca il 3D e i menu.</p>
+      <p id="fuori-acceso" hidden>Il server è acceso. Se la pagina non si apre da sola, vai a <a id="fuori-link" target="_blank" rel="noopener"></a></p>
+      <ol id="fuori-spento">
+        <li>Nella cartella <b>strumenti</b> fai doppio clic su <b>provino.bat</b> (da terminale: <code>python strumenti/servi.py --apri</code>).</li>
+        <li>Apri <b>http://localhost:8080/strumenti/provino.html</b>. Se questa pagina è ancora aperta, ci passa da sola.</li>
+      </ol>
+    </div>
+    <script>
+      (function () {
+        if (/^https?:$/.test(location.protocol)) return;
+        var PAGINA = "provino.html";
+        var PORTE = [8080, 8765];
+        var el = function (id) { return document.getElementById(id); };
+        document.documentElement.classList.add("fuori-server");
+        el("fuori-server").hidden = false;
+        (function cerca(i) {
+          if (i >= PORTE.length) return setTimeout(function () { cerca(0); }, 2500);
+          var base = "http://localhost:" + PORTE[i];
+          fetch(base + "/strumenti/api/stato")
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+              if (!d || d.nome !== "operazione-trenta") throw new Error("altro server");
+              var indirizzo = base + "/strumenti/" + PAGINA;
+              el("fuori-link").href = indirizzo;
+              el("fuori-link").textContent = indirizzo;
+              el("fuori-acceso").hidden = false;
+              el("fuori-spento").hidden = true;
+              location.replace(indirizzo);
+            })
+            .catch(function () { cerca(i + 1); });
+        })(0);
+      })();
+    </script>
+    <!-- fuori-server: fine -->
     <header class="testa">
       <p class="sopratitolo">Operazione Trenta · strumenti</p>
       <h1>Provino dei modelli</h1>
@@ -232,7 +280,7 @@
       const GRUPPI = [
         ["personaggi", "Personaggi"],
         ["oggetti", "Oggetti e arredi"],
-        ["scena", "Scenografia"],
+        ["scena", "Esterni (scenografia intera)"],
       ];
       const NOTE = {
         bersaglio: "Il festeggiato: è l'unico che recita (schiva, si rialza, cammina, punta la bottiglia). È anche quello che si vede più da vicino.",
@@ -251,7 +299,7 @@
         vassoio: "Origine al centro, appoggiato a terra.",
         palloncino3: "Origine al centro del pallone, cifra già dipinta verso +Z.",
         palloncino0: "È quello che scoppia: origine al centro del pallone.",
-        ambiente: "Tutta la scenografia in un file solo. Deve rispettare le misure scritte in progetto/MODELLI.md.",
+        ambiente: "Gli esterni, tutti in un file solo: terrazza, locale, tenda, arredi e sfondo. Deve rispettare le misure scritte in progetto/MODELLI.md. I singoli arredi (tavolo, vaso, sedia, cipresso, griglia, palloncini) si possono anche cambiare uno alla volta: sono fra gli oggetti.",
       };
       const AZIONI = ["fermo", "schiva", "rialzati", "cammina", "punta", "spavento"];
       const NUMERI = ["altezza", "scala", "giraY", "alzaY", "testaY", "sedutoY"];
@@ -320,7 +368,14 @@
       }
       const scatolaVista = new THREE.Box3();
       /** Inquadra tutto quello che c'è sul banco. */
-      function inquadra() {
+      function inquadra(panoramica = false) {
+        griglia.visible = !panoramica;
+        if (panoramica) {
+          // la scenografia in codice ha un prato enorme: si guarda la terrazza dall'alto, di tre quarti
+          Object.assign(orbita, { yaw: 0.45, pitch: 0.4, dist: 42 });
+          orbita.centro.set(1.5, 2, -2);
+          return;
+        }
         banco.updateMatrixWorld(true);
         scatolaVista.makeEmpty();
         banco.traverse((n) => n.isMesh && !n.userData.contorno && n.visible && scatolaVista.expandByObject(n));
@@ -369,15 +424,20 @@
 
       /* ---------- Le versioni disegnate in codice, per il confronto ---------- */
       // si crea il mondo una volta, prima di caricare qualunque modello: qui dentro tutto è in codice
-      const figure = creaMondo(CONFIG).tutti;
+      const mondoCodice = creaMondo(CONFIG);
+      const figure = mondoCodice.tutti;
       for (const a of Object.values(figure)) {
         a.radice.removeFromParent();
         a.radice.position.set(0, 0, 0);
         a.radice.rotation.set(0, 0, 0);
         if (a.ombra) a.ombra.removeFromParent();
       }
+      // tolti i personaggi e le luci, quello che resta è la scenografia: terrazza, locale, tenda, arredi, sfondo
+      const scenografia = gruppo();
+      for (const f of [...mondoCodice.scena.children]) if (!f.isLight) scenografia.add(f);
       const inCodice = (g, n) => {
         if (g === "personaggi") return figure[n] ? figure[n].radice : null;
+        if (g === "scena") return n === "ambiente" ? scenografia : null;
         const crea = g === "oggetti" ? oggetti[n] || pezziInMano[n] : null;
         return crea ? crea() : null;
       };
@@ -509,7 +569,7 @@
           $("avviso").hidden = false;
           $("avviso").textContent = guasto || "Questo pezzo è disegnato dentro la scena: guardalo nel gioco. Carica un file per vederlo qui.";
         }
-        if (!tieniVista) inquadra();
+        if (!tieniVista) inquadra(!dati && codice === scenografia);
         rapporto(dati, guasto);
         aggiornaSalva(!!dati);
       }
