@@ -42,7 +42,17 @@ Quando un modello non si carica il gioco non si ferma: mostra la versione in cod
 
 ## Quando lo vedono gli invitati
 
-Provino e modifiche a mano cambiano solo la copia sul tuo computer. Il sito pubblico si aggiorna quando `docs/modelli/` e `docs/js/modelli.js` vengono inviati su GitHub (un push su `main`, vedi "Pubblicazione" in `CLAUDE.md`); dopo uno o due minuti il link mostra il modello nuovo. Tutto quello che sta in `docs/modelli/` diventa pubblico: mettici solo modelli che puoi ridistribuire.
+Provino e modifiche a mano cambiano solo la copia sul tuo computer. Il sito pubblico si aggiorna quando `docs/modelli/` e `docs/js/modelli.js` vengono inviati su GitHub. Si fa così, ogni volta che cambi dei modelli:
+
+1. Apri un terminale nella cartella del progetto (in Esplora file: clic destro dentro la cartella, "Apri nel terminale").
+2. `git status --short` elenca cosa è cambiato: devi vedere i file nuovi in `docs/modelli/` e `docs/js/modelli.js`.
+3. `git add docs/modelli docs/js/modelli.js` prepara l'invio: tutta la cartella dei modelli (file nuovi, sostituiti e cancellati) e l'elenco delle voci.
+4. `git commit -m "Nuovi modelli"` salva la modifica; fra le virgolette va una descrizione qualsiasi.
+5. `git push` la manda su GitHub.
+
+Dopo uno o due minuti il link mostra i modelli nuovi; se sul telefono vedi ancora quelli vecchi, chiudi e riapri la pagina. Per togliere un modello dal sito: "Torna al codice" nel provino, cancella il file da `docs/modelli/` e ripeti i passi da 2 a 5.
+
+`git add docs/modelli` prende tutto quello che c'è nella cartella, e tutto quello che sta lì diventa pubblico: prima di lanciarlo cancella i file che non vuoi online e lascia solo modelli che puoi ridistribuire. GitHub rifiuta i file sopra i 100 MB.
 
 La sostituzione è stata provata con un modello con scheletro, clip e morph (il robot `RobotExpressive` degli esempi di Three.js, CC0): toni netti, contorno, aggancio del mirino, clip `Idle`/`Walking` riconosciute da sole, bottiglia attaccata alla mano.
 
