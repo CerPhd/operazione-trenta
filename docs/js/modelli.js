@@ -30,7 +30,7 @@ export const MODELLI = {
   personaggi: {
     bersaglio: null,
     cuoco: null,
-    signora: null,
+    signora: { file: "signora.glb", altezza: 1.8 },
     calvo: null,
     cameriere: null,
     ragazzo: null,
