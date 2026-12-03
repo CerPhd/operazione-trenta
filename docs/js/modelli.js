@@ -31,7 +31,7 @@ export const MODELLI = {
     bersaglio: null,
     cuoco: null,
     signora: { file: "signora.glb", altezza: 1.8 },
-    calvo: { file: "calvo2.glb", altezza: 2 },
+    calvo: { file: "calvo.glb", altezza: 1.8 },
     cameriere: null,
     ragazzo: null,
     nonna: null,
