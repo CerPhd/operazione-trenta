@@ -31,56 +31,39 @@ Due famiglie e basta. I file sono in `docs/fonts/` con le loro licenze.
 - Testo del dossier allineato a sinistra. I timbri sono ruotati di pochi gradi e possono sovrapporsi al testo.
 - Una schermata alla volta, alta `100dvh`, senza scorrimento.
 
-## Cel shading in SVG
+## Cel shading in 3D
 
-- **Contorno:** inchiostro nero, 4–5 unità, giunzioni arrotondate.
-- **Due toni per forma:** riempimento con un gradiente lineare a stacco netto (due `stop` allo stesso `offset`, circa 0.6), ruotato di una ventina di gradi. La luce viene dall'alto a sinistra, l'ombra cade a destra.
-- **Colore dell'ombra:** il colore base mescolato per il 30% con un viola scuro freddo, non con il nero.
-- **Arti:** linee con estremità arrotondate disegnate tre volte: inchiostro (larghezza + 7), colore base, striscia d'ombra più stretta spostata verso destra.
-- **Retino:** un motivo a puntini sulle ombre grandi (muri, tavoli) per l'effetto stampa.
-- **Niente filtri SVG** su livelli grandi: sui telefoni rallentano.
-- Le definizioni condivise (gradienti, motivi) stanno in un solo `<svg>` nascosto con larghezza e altezza zero, mai con `display: none`.
+Decisione del festeggiato (dicembre 2026): **3D vero con cel shading**, non più finto 2D in SVG. La libreria è Three.js r170, in `docs/vendor/`.
+
+- **Toni netti:** `MeshToonMaterial` con una sfumatura a tre gradini (ombra, mezzo tono, luce) senza interpolazione. È in `docs/js/tre.js` (`toon()`).
+- **Contorno d'inchiostro:** la stessa geometria, facce posteriori, gonfiata lungo le normali di uno spessore costante in pixel (`matContorno`). Spessore: 2,1 px per densità dello schermo.
+- **Luce:** un sole caldo da sinistra in alto e una luce d'ambiente forte: ombre leggibili ma mai nere. Niente ombre proiettate: sotto i personaggi c'è un disco viola trasparente.
+- **Niente texture fotografiche.** I vestiti del busto, le righe della tenda e i numeri dei palloncini sono dipinti in codice su una tela 2D.
 
 ## Generatore di personaggi
 
-Una funzione sola disegna tutti: festeggiato e figuranti cambiano per parametri.
+Un solo generatore (`docs/js/pupazzo.js`, `creaPersonaggio`) disegna il festeggiato e i figuranti con primitive (sfere, cilindri rastremati, capsule). Cambiano per parametri: pelle, capelli, barba, cappello, occhiali, camicia, gilet, giacca, papillon, grembiule, gonna, altezza, posa, espressione.
 
-- **Proporzioni:** figura alta circa 330 unità, testa grande (circa un quarto), origine ai piedi.
-- **Ordine di disegno:** braccio dietro, gambe e scarpe, busto, gilet o giacca, testa, braccio davanti con l'oggetto in mano.
-- **Braccia:** gruppi annidati (spalla, gomito) da ruotare con GSAP usando `svgOrigin`. L'oggetto in mano è figlio dell'avambraccio.
-- **Testa:** due versioni pronte nello stesso personaggio, di tre quarti e di fronte, da alternare. Il verso sinistro si ottiene specchiando il gruppo.
-- **Espressioni:** sopracciglia e bocca come parametri: neutro, sorriso, sorpreso, aggrottato, ghigno.
-- **Parametri:** pelle, capelli (corti, lunghi, raccolti, calvo, ricci) e colore, baffi o barba, cappello, camicia, gilet, pantaloni o gonna, oggetto in mano, posa delle braccia.
+Proporzioni: circa 1,8 m, testa leggermente grande (scala 1,16), arti rastremati con le giunture a sfera. Espressioni pronte: neutro, sorriso, sorpreso, aggrottato, ghigno, beato.
 
 ### Il festeggiato
 
-Coppola grigia a spina di pesce con visiera corta e bottoncino, camicia bianca con le maniche arrotolate, gilet scuro, spritz in mano. Colori di pelle, capelli e barba sono parametri in `config.js`, da regolare su di lui.
+Coppola grigia a spina di pesce, barba corta, camicia bianca con le maniche arrotolate, gilet scuro, spritz in mano. Colori in `config.js` (`bersaglio.aspetto`). La coppola è un berretto piatto generico: nessun riferimento a serie TV.
 
-Serve in tre versioni: figura intera per il mirino, mezzo busto per il dossier e le miniscene, primissimo piano per il rientro nella lente.
+### I figuranti
 
-### I figuranti (**Proposta**)
+Il cuoco alla griglia, la signora col cappello di paglia, il signore calvo con gli occhiali, un cameriere col vassoio, il ragazzo col telefono, la nonna seduta, l'uomo col borsalino sul balcone.
 
-| Chi | Dove | Dettaglio |
-|---|---|---|
-| Cuoco | Alla griglia, a sinistra | Cappello da cuoco, pinze, fumo |
-| Signora | Al centro | Cappello di paglia, vestito rosso, calice |
-| Signore calvo | Accanto a lei | Occhiali, gesticola |
-| Cameriere | Al centro | Gilet nero, papillon, vassoio di spritz |
-| Ragazzo | Verso destra | Berretto con visiera, scatta una foto |
-| Nonna | Seduta a destra | Capelli raccolti, viola |
-| Uomo col borsalino | Sul balcone | Legge il giornale |
+### Sostituirli con modelli propri
 
-Il festeggiato sta a destra, vicino al tavolo della torta e ai palloncini "3" e "0".
+Personaggi, oggetti e scenografia sono voci sostituibili con file `.glb`: vedi `progetto/MODELLI.md`.
 
-## La scena del mirino
+## La scena
 
-- Mondo di circa 2400×1400 unità. La lente ne mostra un cerchio di circa 520 unità di diametro.
-- Tre livelli che scorrono a velocità diverse: lontano (cielo, colline, campanile) a 0,5; mezzo (facciata, terrazza, personaggi) a 1; vicino (rami e ringhiera scuri) a 1,3.
-- Sopra la lente: reticolo sottile con tacche, vignettatura ai bordi, distanza in metri.
-- I figuranti hanno piccoli movimenti in ciclo: un sorso, un gesto, un dondolio.
+La terrazza di un locale a mezzogiorno (`docs/js/mondo.js`): facciata arancione con le persiane verdi, tenda a righe bianche e rosse, festoni, tavoli rotondi, griglia che fuma, tavolo della torta con i regali, palloncini "3" e "0", cipressi, colline e campanile sullo sfondo. Dal tetto, fronde scure vicino all'obiettivo danno profondità.
 
 ## Movimento
 
-- I movimenti rispondono a un gesto: aprire la busta, scegliere una carta, sparare.
-- Un impatto è fatto di più segnali piccoli lanciati insieme entro un decimo di secondo: suono, lampo, tremolio, scritta.
-- Fermo immagine sotto 0,15 secondi, tremolio breve. Con "riduci movimento" restano solo dissolvenze.
+- Le sequenze sono timeline GSAP; i personaggi in codice si muovono ruotando le giunture, quelli esterni con le loro clip (`docs/js/attori.js`).
+- Colpi: scossa a "trauma" (i colpi si sommano, l'ampiezza è il quadrato), fermo immagine di 70–100 ms, lampo bianco breve.
+- Con `prefers-reduced-motion`: niente scossa, niente lampi, niente fermo immagine, niente ondeggiamento del mirino, niente movimenti d'attesa. La storia resta la stessa.

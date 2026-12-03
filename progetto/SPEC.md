@@ -5,12 +5,12 @@ Ogni voce è marcata **Deciso** (lo ha chiesto il festeggiato) o **Proposta** (i
 ## In breve
 
 - **Deciso.** Pagina web aperta da un link su WhatsApp, pensata per il telefono in verticale. Meno di un minuto.
-- **Deciso.** Finto 2D con look cel-shaded marcato. Comandi punta e clicca.
-- **Deciso.** L'invitato sceglie come eliminare il festeggiato e guarda una miniscena. L'unica parte giocabile è il fucile con il mirino ottico.
+- **Deciso.** 3D vero con cel shading marcato (toni netti e contorno d'inchiostro). Comandi col pollice.
+- **Deciso.** L'invitato sceglie come eliminare il festeggiato (infiltrato da cameriere, oppure dal tetto col fucile) e in tutti e due i casi prende la mira: è l'unica parte giocabile.
 - **Deciso.** Il bersaglio è il festeggiato con la coppola. Vede il giocatore, schiva, esce dall'inquadratura, rientra e parte il colpo finale. Poi l'invito.
-- **Deciso.** Personaggi curati per il festeggiato e per i figuranti, disegnati in codice, senza strumenti esterni.
+- **Deciso.** Personaggi e scenografia disegnati in codice, ma sostituibili uno per uno con modelli `.glb` fatti dal festeggiato (`progetto/MODELLI.md`).
 
-Il documento di partenza prevedeva due rami (cameriere, tetto col fucile). Questo flusso lo sostituisce.
+Il flusso è quello a due rami (cameriere, tetto col fucile) disegnato dal festeggiato.
 
 ## Dati dell'evento
 
@@ -28,75 +28,62 @@ Tutto sta in `docs/js/config.js`. I campi vuoti non si mostrano.
 
 ## Flusso
 
+Struttura decisa dal festeggiato (dicembre 2026). Sostituisce la versione precedente con trasmissione, tre piani e miniscene.
+
 ```
-1 Trasmissione → 2 Busta e dossier → 3 Scegli il piano → 4 Miniscena (fallisce)
-→ 5 Mirino (giocabile) → 6 Colpo finale → 7 Invito → Rigioca (torna al 3)
+La busta (con il suo viso) → Come lo elimini? ─┬─ Infiltrato alla festa, da cameriere ─┐
+                                               └─ Dal tetto, col fucile ───────────────┴→ Prendi la mira → Il colpo → L'invito
 ```
 
-### 1. Trasmissione in arrivo (**Deciso**)
+La mira si prende **in tutti e due i rami**. Cambia solo il punto di vista.
 
-Testo che si scrive da solo, come a macchina. Un pulsante: "Apri la busta". Il primo tocco sblocca l'audio.
+### 1. La busta e il dossier (`docs/js/scene/busta.js`)
 
-Testo proposto: "Trasmissione in arrivo. Agente, abbiamo un incarico per te. Leggi e distruggi."
+Una busta color manila sulla scrivania. Un tocco la apre: esce il foglio del dossier con il ritratto del bersaglio (preso dal modello 3D, oppure `bersaglio.foto` in `config.js`), nome in codice, età, segni particolari e l'ordine, battuti a macchina. Un tocco sul foglio finisce subito la scrittura. Pulsante: "Accetta la missione".
 
-### 2. Busta e dossier (**Deciso**)
+### 2. La scelta (`docs/js/scene/scelta.js`)
 
-La busta si apre in 3D (prospettiva CSS) e ne esce il foglio del dossier:
+"Come lo elimini?" Due carte con una veduta presa dal mondo 3D: **Infiltrato** (alla festa, da cameriere) e **Dal tetto** (col fucile, da lontano).
 
-- ritratto del bersaglio fermato con una graffetta (illustrazione; una foto vera solo se `CONFIG.bersaglio.foto` è compilato)
-- nome in codice
-- "Età: 29 anni e 364 giorni"
-- ordine: "Non deve arrivare a 30."
-- timbri
+### 3. La mira (`docs/js/scene/mira.js`)
 
-Pulsante: "Accetta la missione".
+Lo stesso motore per i due rami:
 
-### 3. Scegli il piano (**Deciso** il meccanismo, **Proposta** l'elenco)
-
-Titolo: "Come lo elimini?". Carte che si inclinano al tocco. Tre piani proposti:
-
-| Piano | Miniscena | Come finisce |
+| | Dal tetto | Da cameriere |
 |---|---|---|
-| Veleno nello spritz | Una mano guantata versa una fiala nel bicchiere. Il bersaglio brinda, assaggia, e svuota il resto nel vaso del ficus | Il ficus appassisce. "Il ficus non arriverà a 30. Lui sì." |
-| Bomba nella torta | Torta con candeline di dinamite, la miccia brucia. Il bersaglio si china e soffia | Miccia spenta. "L'ha spenta in un soffio. Ha pure espresso un desiderio." |
-| Travestito da cameriere | Visuale in prima persona con il vassoio. Il bersaglio ti guarda, ti riconosce, lascia una moneta sul vassoio | "Riconosciuto in tre secondi. Con la mancia." Lui: "E portami uno spritz." |
+| Punto di vista | (2, 13, 52), campo visivo 4,2° | (0,6, 1,62, 2,6), campo visivo 52° |
+| Sullo schermo | Lente tonda del cannocchiale, reticolo con le tacche | Prima persona a tutto schermo, vassoio in mano (spritz e pistola sotto il tovagliolo), mirino piccolo |
 
-### 4. Miniscena (**Deciso**)
+- Comandi: leva in basso a sinistra (con un po' di inerzia), oppure trascinare sulla veduta, oppure frecce della tastiera.
+- Il mirino ondeggia leggermente (respiro). Con "riduci movimento" resta fermo.
+- Sotto il mirino compare un'etichetta: "Civile" (gialla) o "Bersaglio" (rossa, e il reticolo diventa rosso).
+- Il pulsante **Spara** compare solo sul bersaglio e resta ancora 0,3 secondi se il mirino scappa.
+- Si parte lontano dal bersaglio. **Dopo 15 secondi** compaiono una freccia verso il bersaglio e il pulsante "Salta". **Dopo 35 secondi** la mano viene guidata piano verso il bersaglio.
 
-Non interattiva, 6–9 secondi, stile fumetto animato: una scena sola con due o tre battute, movimenti di camera e didascalia a macchina. Un tocco la salta. Alla fine un timbro "Piano B" e la riga "Resta solo il fucile."
+### 4. Dopo lo sparo (stesso file)
 
-### 5. Mirino (**Deciso**)
+1. Rinculo, lampo, scossa. Lui si china proprio in quel momento; scoppia il palloncino "0" alle sue spalle. Timbro "Mancato".
+2. Si rialza, si gira verso chi spara, aggrotta la fronte: "Ti ha visto."
+3. Cammina dentro il locale: "Bersaglio perso."
+4. Buio di un istante. Ricompare in primissimo piano, a un passo dall'obiettivo, con un ghigno: **"Cercavi me?"**
 
-L'unica parte giocabile.
+### 5. Il colpo
 
-- Schermo nero con la lente rotonda al centro. Dentro, una scena più grande della lente: il locale visto da lontano, con i figuranti.
-- Joystick in basso a sinistra, sotto il pollice. Muove il mirino con un po' di inerzia e una lieve oscillazione, come il respiro. Su computer valgono anche le frecce e il trascinamento.
-- Quando il reticolo è sul bersaglio diventa rosso e compare il pulsante "Spara" in basso a destra. Fuori dal bersaglio il pulsante non c'è.
-- **Proposta.** Sui figuranti il reticolo mostra "Civile"; alcuni portano altri cappelli (cuoco, cappello di paglia, berretto con visiera, borsalino) per rendere la ricerca un piccolo gioco.
-- Il mirino parte lontano dal bersaglio. Dopo 15 secondi senza aggancio compare una freccia sul bordo della lente che indica la direzione.
+Punta una bottiglia di spumante: il tappo parte e arriva dritto nell'obiettivo. Lampo, "BANG", vetro incrinato, buio.
 
-Sequenza dopo "Spara" (**Deciso** l'ordine dei fatti, **Proposta** i dettagli):
+Se in `config.js` c'è `colpo.video`, dopo "Cercavi me?" parte quel video (con il pulsante "Salta"); se non si carica entro 3 secondi torna l'animazione del tappo.
 
-1. Rinculo. Il bersaglio si abbassa di scatto: il colpo passa sopra e fa scoppiare il palloncino "0" dietro di lui.
-2. Si rialza, gira la testa verso la lente, sopracciglia aggrottate.
-3. Esce dall'inquadratura camminando. La lente resta vuota per un secondo. Scritta: "Bersaglio perso."
-4. Rientra: sale dal basso della lente in primissimo piano, perché adesso è davanti a te. Fumetto: "Cercavi me?"
+### 6. L'invito (`docs/js/scene/invito.js`)
 
-### 6. Colpo finale (**Deciso** che spara lui per primo, **Proposta** la forma)
+Timbro "Missione fallita", "Il bersaglio compie 30 anni… e tu sei convocato.", il "30" grande, quando e dove, dress code e RSVP se compilati. Pulsanti: "Apri in Maps", "Aggiungi al calendario" (`evento.ics`), "Rigioca" (torna alla scelta).
 
-Animazione originale. Il bersaglio punta una bottiglia di spumante verso la lente e fa saltare il tappo: il tappo arriva in faccia alla camera, lampo bianco, scritta "BANG", lo schermo trema, il vetro si crepa, nero.
+### Se il 3D non c'è
 
-Non usare la sequenza della canna di pistola di 007 né nulla che la ricordi. Vedi i vincoli in `CLAUDE.md`.
+Sui telefoni senza WebGL la mira diventa un racconto a schede (`docs/js/scene/senza3d.js`) che porta comunque all'invito.
 
-### 7. Invito (**Deciso**)
+### Per provare una scena sola
 
-- Timbro "Missione fallita".
-- "Il bersaglio compie 30 anni… e tu sei convocato."
-- Un grande "30" in rilievo.
-- Data, ora, luogo. RSVP e dress code se compilati.
-- Pulsanti: "Apri in Maps", "Aggiungi al calendario", "Rigioca".
-
-"Aggiungi al calendario" apre `evento.ics`, un file statico: è il modo che funziona meglio nel browser interno di WhatsApp. "Rigioca" torna alla scelta del piano.
+`index.html?scena=busta`, `scelta`, `tetto`, `cameriere`, `invito`.
 
 ## Suoni (**Deciso**, facoltativi)
 

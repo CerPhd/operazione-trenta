@@ -37,4 +37,11 @@ export const CONFIG = {
   },
 
   dressCode: "",
+
+  // Il colpo finale. Vuoto = animazione del tappo di spumante.
+  // Se metti il percorso di un video (per esempio "video/colpo.mp4"), dopo
+  // "Cercavi me?" parte quello. La pagina è pubblica: decidilo tu.
+  colpo: {
+    video: "",
+  },
 };

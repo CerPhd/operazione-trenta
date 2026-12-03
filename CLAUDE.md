@@ -2,22 +2,26 @@
 
 Invito interattivo per un 30° compleanno a tema spia. È una pagina web che gli invitati aprono dal telefono con un link mandato su WhatsApp: fanno il sicario, la missione fallisce e alla fine compare l'invito. Dura meno di un minuto.
 
-**Stato:** struttura pronta, gioco ancora da costruire. L'ordine dei lavori è in `progetto/DA-FARE.md`.
+**Stato:** il gioco è completo e giocabile dall'inizio all'invito. Ora si rifinisce. Cosa resta è in `progetto/DA-FARE.md`.
 
 ## Leggi prima di scrivere codice
 
 - `progetto/SPEC.md`: flusso, schermate, comportamento. Separa ciò che è deciso da ciò che è solo proposto.
 - `progetto/STILE.md`: palette, caratteri, regole per disegnare personaggi e scene.
-- `progetto/DA-FARE.md`: ordine dei lavori e domande aperte per il festeggiato.
+- `progetto/DA-FARE.md`: cosa è fatto, cosa resta e domande aperte per il festeggiato.
+- `progetto/MODELLI.md`: come sostituire personaggi e asset con modelli `.glb`, e i vincoli di animazione.
 
 ## Regole del progetto
 
 - Il sito è la cartella `docs/` e nient'altro. GitHub Pages pubblica `main:/docs`.
-- Niente build, niente framework, niente motore di gioco: HTML, CSS e moduli JavaScript. Unica libreria: GSAP, già in `docs/vendor/gsap.min.js` (variabile globale `gsap`).
-- Finto 2D con look cel-shaded. Niente Three.js o WebGL.
+- Niente build, niente framework, niente motore di gioco: HTML, CSS e moduli JavaScript. Librerie, tutte in `docs/vendor/`: GSAP (variabile globale `gsap`) e Three.js r170 (modulo ES).
+- 3D vero con cel shading: toni netti e contorno d'inchiostro (`docs/js/tre.js`). L'ha chiesto il festeggiato; il finto 2D in SVG è stato scartato.
+- Flusso: busta → scelta (infiltrato da cameriere, oppure dal tetto col fucile) → mira → colpo → invito. La mira si prende in tutti e due i rami.
 - Prima il telefono: verticale, comandi col pollice, altezza `100dvh`, aree di tocco di almeno 44 px. Deve funzionare nel browser interno di WhatsApp su iPhone e Android.
 - I dati dell'evento stanno solo in `docs/js/config.js`. Se cambi data, ora o luogo, aggiorna anche `docs/evento.ics`.
-- Personaggi e scenografie si disegnano in codice (SVG) con un generatore parametrico, come descritto in STILE.md. Niente immagini esterne finché il festeggiato non le fornisce.
+- Personaggi e scenografie si disegnano in codice con un generatore parametrico (`docs/js/pupazzo.js`, `docs/js/mondo.js`). Ogni pezzo è sostituibile con un modello `.glb` del festeggiato tramite `docs/js/modelli.js`.
+- Le scene parlano con i personaggi solo attraverso l'attore (`docs/js/attori.js`: `fai("schiva")`, `cammina()`, `espressione()`...). Non pilotare giunti o ossa direttamente dalle scene, altrimenti i modelli esterni smettono di funzionare.
+- Non usare la proprietà CSS `translate` sugli elementi animati da GSAP: GSAP la azzera.
 - Suoni generati con Web Audio, attivi solo dopo il primo tocco, con un pulsante per silenziarli.
 - Con `prefers-reduced-motion` niente tremolio e niente lampi a tutto schermo.
 - Nessuno deve restare bloccato prima dell'invito: ogni schermata ha un'uscita e il mirino dà un aiuto dopo 15 secondi.
@@ -27,12 +31,12 @@ Invito interattivo per un 30° compleanno a tema spia. È una pagina web che gli
 
 - Tema spia originale. Non riprodurre la sequenza della canna di pistola dei film di 007, né musiche, nomi, loghi o grafiche di 007. Il colpo finale è un'animazione originale.
 - La coppola è un berretto piatto generico, portato con il gilet. Nessun riferimento a personaggi, titoli o grafiche di serie TV.
-- Il video con il face swap non fa parte del sito: lo manda il festeggiato su WhatsApp. Non caricarlo e non incorporarlo.
+- Il video con il face swap lo prepara il festeggiato. Il sito ha uno spazio facoltativo per usarlo come colpo finale (`colpo.video` in `config.js`): non aggiungerlo di tua iniziativa, la pagina è pubblica.
 - Repository e pagina sono pubblici. Usa il nome in codice, non nome e cognome. Non aggiungere foto reali se il festeggiato non lo chiede.
 
 ## Comandi
 
-- Anteprima locale: `python3 -m http.server 8080 -d docs`, poi apri `http://localhost:8080`.
+- Anteprima locale: `python3 -m http.server 8080 -d docs`, poi apri `http://localhost:8080`. Una scena sola: `?scena=busta`, `scelta`, `tetto`, `cameriere`, `invito`.
 - Prova: Playwright in formato telefono (390×844, touch) con la skill `webapp-testing`. Gioca tutti i rami fino all'invito, guarda gli screenshot e controlla che la console non abbia errori.
 
 ## Skill installate in `.claude/skills/`

@@ -2,7 +2,7 @@
 <html lang="it">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
     <title>Operazione Trenta</title>
     <meta name="description" content="Agente, hai ricevuto una missione. Apri il dossier.">
     <meta name="theme-color" content="#0f3b33">
@@ -18,18 +18,30 @@
 
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="preload" href="fonts/special-elite-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/bowlby-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="modulepreload" href="vendor/three.module.min.js">
     <link rel="stylesheet" href="css/style.css">
   </head>
   <body>
-    <main id="app" class="scrivania">
-      <!-- Segnaposto: il gioco sostituirà questo contenuto. -->
-      <article class="foglio">
+    <!-- Il palco: il gioco monta qui una scena alla volta. -->
+    <main id="palco" class="palco">
+      <section class="scena scena--attesa">
         <p class="timbro">Riservato</p>
-        <h1>Operazione Trenta</h1>
-        <p>Dossier in preparazione.</p>
-        <p>Torna tra poco, agente.</p>
-      </article>
+        <p>Dossier in arrivo, agente.</p>
+      </section>
     </main>
+
+    <button id="muto" class="muto" type="button" aria-pressed="false" aria-label="Silenzia i suoni">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/>
+        <path class="muto__onde" d="M15 9.2a4 4 0 0 1 0 5.6M17.4 6.8a7.4 7.4 0 0 1 0 10.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        <path class="muto__barra" d="M15 9.5l5 5M20 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+    </button>
+
+    <noscript>
+      <p class="senza-script">Per aprire il dossier serve JavaScript attivo.</p>
+    </noscript>
 
     <script src="vendor/gsap.min.js" defer></script>
     <script type="module" src="js/main.js"></script>

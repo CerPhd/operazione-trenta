@@ -10,20 +10,21 @@
 - [x] Dati dell'evento in `docs/js/config.js` e file calendario `docs/evento.ics`
 - [x] Pagina segnaposto in `docs/index.html`
 
-## Ordine dei lavori
+## Fatto
 
-1. [ ] **Repository e Pages.** Segui "Primo avvio" in `CLAUDE.md`. Controlla che la pagina segnaposto si apra dal telefono.
-2. [ ] **Generatore di personaggi** (`docs/js/art.js`). Prima il festeggiato in figura intera, poi le tre versioni, poi i figuranti. Guarda gli screenshot prima di andare avanti: se i personaggi non convincono, il resto non regge.
-3. [ ] **Scena del mirino.** Mondo a livelli, lente, joystick, aggancio, pulsante "Spara", freccia di aiuto.
-4. [ ] **Sequenza dopo lo sparo e colpo finale.**
-5. [ ] **Invito** con Maps, calendario e "Rigioca".
-6. [ ] **Trasmissione, busta e dossier.**
-7. [ ] **Scelta del piano e tre miniscene.**
-8. [ ] **Suoni** e pulsante per silenziarli.
-9. [ ] **Anteprima WhatsApp:** `og.png` 1200×630 e tag Open Graph con URL assoluti.
-10. [ ] **Prove:** tutti i rami in formato telefono, poi su un iPhone e un Android veri, dentro WhatsApp.
+- [x] **Gioco completo:** busta e dossier, scelta, mira dal tetto e da cameriere, sequenza dopo lo sparo, colpo finale, invito con Maps, calendario e "Rigioca".
+- [x] **Grafica 3D con cel shading** (Three.js): generatore di personaggi, terrazza del locale, otto personaggi, palloncini.
+- [x] **Suoni** generati con Web Audio e pulsante per silenziarli.
+- [x] **Voci sostituibili** con modelli `.glb` (`docs/js/modelli.js`, `progetto/MODELLI.md`) e pagina che esporta la scena di riferimento (`strumenti/esporta.html`).
+- [x] **Prove in formato telefono** (375×812) di tutti e due i rami fino all'invito, senza errori in console.
 
-Il mirino viene prima del dossier perché è la parte più rischiosa: meglio scoprire subito se funziona.
+## Da fare
+
+1. [ ] **Rifinitura** di personaggi, scena e tempi sul parere del festeggiato (il gioco intero viene prima, le rifiniture dopo).
+2. [ ] **Modelli migliori** per personaggi e arredi, se il festeggiato li prepara: vedi `progetto/MODELLI.md` e `progetto/RICERCA-MODELLI.md`.
+3. [ ] **Anteprima WhatsApp:** `og.png` 1200×630 e tag `og:image`.
+4. [ ] **Prove su telefoni veri**, un iPhone e un Android, dentro WhatsApp.
+5. [ ] **Video del colpo** (`colpo.video` in `config.js`), se il festeggiato lo vuole nel sito.
 
 ## Domande aperte per il festeggiato
 
@@ -34,9 +35,8 @@ Il mirino viene prima del dossier perché è la parte più rischiosa: meglio sco
 - [ ] RSVP: a chi confermare ed entro quando
 - [ ] Dress code, se c'è
 - [ ] Ora di fine per il calendario (ora è 16:00, ipotesi)
-- [ ] I tre piani proposti vanno bene? (veleno nello spritz, bomba nella torta, cameriere)
 - [ ] Il colpo finale con il tappo di spumante va bene, o preferisce un'altra idea originale?
 
 ## Fuori dal repository
 
-- [ ] Video con il face swap: lo prepara e lo manda il festeggiato su WhatsApp, insieme al link.
+- [ ] Video con il face swap: lo prepara il festeggiato. Può mandarlo su WhatsApp insieme al link oppure metterlo nel sito come colpo finale (`colpo.video`): la pagina è pubblica, decide lui.

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Operazione Trenta: esporta la scena di riferimento</title>
+    <link rel="stylesheet" href="../docs/css/style.css">
+    <style>
+      body { overflow: auto; background: #0f3b33; color: #e9ede4; padding: 1.5rem; max-width: 44rem; margin: 0 auto; }
+      h1 { font-family: var(--titoli); font-weight: 400; margin: 0 0 1rem; }
+      p, li { max-width: 60ch; }
+      .tasti { display: grid; gap: 0.8rem; margin: 1.5rem 0; max-width: 24rem; }
+      code { background: rgb(0 0 0 / 0.3); padding: 0.1rem 0.3rem; }
+    </style>
+    <script src="../docs/vendor/gsap.min.js"></script>
+  </head>
+  <body>
+    <h1>Scena di riferimento</h1>
+    <p>Scarica la scena disegnata in codice come file <code>.glb</code>: importala in Blender, Houdini o dove modelli, e usala come sagoma per scala e posizioni. Non fa parte del sito pubblicato.</p>
+    <ul>
+      <li>Unità in metri, Y in alto, davanti = +Z.</li>
+      <li>Ogni personaggio è un nodo col suo nome (<code>bersaglio</code>, <code>cuoco</code>...), fermo nella posa d'attesa.</li>
+      <li>I nodi <code>occhio_tetto</code> e <code>occhio_cameriere</code> segnano i due punti di vista.</li>
+      <li>Il contorno d'inchiostro non viene esportato.</li>
+    </ul>
+    <div class="tasti">
+      <button class="tasto tasto--segnale" data-cosa="scena" type="button">Scarica tutta la scena</button>
+      <button class="tasto" data-cosa="bersaglio" type="button">Scarica solo il festeggiato</button>
+    </div>
+    <p id="stato" role="status"></p>
+
+    <script type="module">
+      import { THREE, gruppo } from "../docs/js/tre.js";
+      import { creaMondo } from "../docs/js/mondo.js";
+      import { caricaModelli } from "../docs/js/attori.js";
+      import { CONFIG } from "../docs/js/config.js";
+      import { GLTFExporter } from "./vendor/GLTFExporter.js";
+
+      const stato = document.getElementById("stato");
+      await caricaModelli();
+      await document.fonts.load('400 40px "Bowlby One"').catch(() => {});
+
+      function prepara(cosa) {
+        const m = creaMondo(CONFIG);
+        for (const [nome, a] of Object.entries(m.tutti)) a.radice.name = nome;
+        m.palloncini.tre.name = "palloncino_3";
+        m.palloncini.zero.name = "palloncino_0";
+        const o1 = gruppo({ p: m.occhioTetto.toArray() });
+        o1.name = "occhio_tetto";
+        const o2 = gruppo({ p: m.occhioCameriere.toArray() });
+        o2.name = "occhio_cameriere";
+        m.scena.add(o1, o2);
+        m.frondeTetto.visible = false;
+        let radice = m.scena;
+        if (cosa === "bersaglio") {
+          radice = m.bersaglio.radice;
+          radice.position.set(0, 0, 0);
+          radice.rotation.set(0, 0, 0);
+        }
+        // il contorno e le luci restano fuori dal file
+        radice.traverse((n) => {
+          if (n.userData.contorno || n.isLight) n.visible = false;
+        });
+        radice.updateMatrixWorld(true);
+        return radice;
+      }
+
+      for (const tasto of document.querySelectorAll("[data-cosa]")) {
+        tasto.addEventListener("click", () => {
+          const cosa = tasto.dataset.cosa;
+          stato.textContent = "Preparo il file…";
+          new GLTFExporter().parse(
+            prepara(cosa),
+            (dati) => {
+              const url = URL.createObjectURL(new Blob([dati], { type: "model/gltf-binary" }));
+              const a = Object.assign(document.createElement("a"), { href: url, download: `operazione-trenta-${cosa}.glb` });
+              a.click();
+              setTimeout(() => URL.revokeObjectURL(url), 5000);
+              stato.textContent = `Fatto: operazione-trenta-${cosa}.glb (${Math.round(dati.byteLength / 1024)} kB).`;
+            },
+            (e) => {
+              stato.textContent = "Esportazione non riuscita: guarda la console.";
+              console.error(e);
+            },
+            { binary: true, onlyVisible: true },
+          );
+        });
+      }
+    </script>
+  </body>
+</html>
