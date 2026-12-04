@@ -52,11 +52,16 @@ Va presa la **faccia** di `C:\AvatarFesta\1_foto\bersaglio\meshy_v2\meshy_v2.fbx
    - aggiungi una riga in `docs/modelli/CREDITI.md`: Jamie da Mixamo, viso da Meshy dalle foto del festeggiato;
    - commit di questi tre file e push.
 
-## Lavoro 2: tutti gli altri modelli in `.glb` leggeri, da vedere prima e dopo il cel shading
+## Lavoro 2: tutti gli altri modelli, prima e dopo il cel shading
 
-1. Fai l'elenco dei modelli in `C:\AvatarFesta`: personaggi Mixamo, Quaternius in `npc\`, `output\`, e altri `.fbx`, `.glb`, `.gltf` o `.obj`. Per ognuno: provenienza e licenza. Salta la faccia del bersaglio (è il lavoro 1) e i personaggi protetti.
-2. Converti ognuno in `.glb` con le regole qui sopra. Nomi in minuscolo, senza spazi né accenti.
-3. **Non toccare `main` e non metterli nel gioco.** Ramo nuovo `modelli-in-prova`, cartella `prova/` alla radice del repository (fuori da `docs/`). Aggiungi `prova/ELENCO.md`: nome, provenienza, licenza, triangoli, peso, ossa sì/no e nomi delle clip.
-4. Push del ramo.
+Gli originali sono grandi e **non vanno su GitHub**: il prima e dopo si fa su questo PC.
 
-Il prima e dopo con il cel shading del gioco e l'ingresso nel gioco li fa la sessione "Primo avvio in CLAUDE.md", dopo che l'utente li ha visti.
+1. Aggiorna il repository (`git pull`) e avvia `python strumenti/fogli.py 8791`.
+2. Apri `http://localhost:8791/strumenti/prima-dopo.html` e trascina sulla pagina i modelli di `C:\AvatarFesta`: personaggi Mixamo, Quaternius in `npc\`, `output\`, altri `.glb` o `.fbx`. Salta la faccia del bersaglio (è il lavoro 1) e i personaggi protetti.
+
+   Per ogni modello la pagina mostra a sinistra l'originale e a destra il cel shading del gioco (toni netti, contorno, luci della sera), con triangoli, peso e clip.
+3. "Scarica il foglio" e fallo vedere all'utente. Per ogni modello scrivi anche provenienza e licenza.
+4. **Solo dopo il sì dell'utente**, converti in `.glb` leggeri, con le regole qui sopra, i modelli che ha scelto. Nomi in minuscolo, senza spazi né accenti. Pesano al massimo qualche centinaio di KB l'uno, quindi possono andare su GitHub.
+5. **Non toccare `main`.** Ramo nuovo `modelli-in-prova`, cartella `prova/` alla radice del repository (fuori da `docs/`). Aggiungi `prova/ELENCO.md`: nome, provenienza, licenza, triangoli, peso, ossa sì/no e nomi delle clip. Push del ramo.
+
+L'ingresso nel gioco, nei ruoli degli invitati, lo fa la sessione "Primo avvio in CLAUDE.md".

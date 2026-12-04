@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Prima e dopo il cel shading</title>
+    <!--
+      Per ogni modello .glb o .fbx: a sinistra com'è nel file, a destra come lo mostra il gioco (toni netti e
+      contorno d'inchiostro, con le luci della sera). Si trascinano i file sulla pagina, oppure:
+      strumenti/prima-dopo.html?file=prova/cuoco.glb,prova/dama.glb  (percorsi dalla radice del repository)
+      Aperta da strumenti/fogli.py, con ?salva=nome il foglio finale viene anche salvato come JPEG.
+    -->
+    <style>
+      body { margin: 0; padding: 1.2rem; background: #0c1524; color: #efe6d2; font: 15px/1.45 system-ui, sans-serif; }
+      h1 { margin: 0 0 0.3rem; font-size: 1.3rem; font-weight: 600; }
+      p { max-width: 62ch; margin: 0 0 1rem; }
+      #zona { margin-bottom: 1rem; padding: 1.2rem; border: 2px dashed #c9a55c; text-align: center; }
+      #zona.sopra { background: rgb(201 165 92 / 0.15); }
+      #foglio { display: block; max-width: 100%; margin-bottom: 0.8rem; }
+      a { color: #e2bd6a; }
+    </style>
+  </head>
+  <body>
+    <h1>Prima e dopo il cel shading</h1>
+    <p>A sinistra ogni modello com'è nel file, a destra come lo mostra il gioco: toni netti, contorno d'inchiostro e luci della sera.</p>
+    <div id="zona">Trascina qui uno o più file .glb o .fbx (anche grandi: restano su questo computer)</div>
+    <p id="stato" role="status"></p>
+    <img id="foglio" alt="" hidden />
+    <a id="scarica" download="prima-dopo.jpg" hidden>Scarica il foglio</a>
+
+    <script type="module">
+      import { THREE, ottieniRenderer, dimensiona, vesti } from "../docs/js/tre.js";
+      import { luciDiSera } from "../docs/js/mondo.js";
+      import { GLTFLoader } from "../docs/vendor/GLTFLoader.js";
+
+      const W = 360;
+      const H = 480;
+      const RIGA = 40; // spazio per il nome sopra ogni coppia
+      const stato = document.getElementById("stato");
+      const loader = new GLTFLoader();
+
+      /** Legge un .glb o un .fbx: { scene, animations }. */
+      async function leggiModello(buffer, nome) {
+        if (/\.fbx$/i.test(nome)) {
+          const { FBXLoader } = await import("./vendor/FBXLoader.js");
+          const oggetto = new FBXLoader().parse(buffer.slice(0), "");
+          return { scene: oggetto, animations: oggetto.animations || [] };
+        }
+        return loader.parseAsync(buffer.slice(0), "");
+      }
+
+      /** Una foto del modello: `cel` false = materiali del file, true = come nel gioco. */
+      async function foto(buffer, nome, cel) {
+        const gltf = await leggiModello(buffer, nome);
+        const m = gltf.scene;
+        const via = [];
+        m.traverse((n) => (n.isLight || n.isCamera) && via.push(n));
+        for (const n of via) n.removeFromParent();
+        if (cel) vesti(m);
+        const scena = new THREE.Scene();
+        scena.background = new THREE.Color("#1b2742");
+        scena.add(...luciDiSera(), m);
+        // chi ha le clip non resta a braccia aperte: mezzo secondo dell'attesa (o della prima clip)
+        if (gltf.animations.length) {
+          const clip = gltf.animations.find((c) => /fermo|idle/i.test(c.name)) || gltf.animations[0];
+          const mixer = new THREE.AnimationMixer(m);
+          mixer.clipAction(clip).play();
+          mixer.update(Math.min(0.5, clip.duration / 2));
+        }
+        m.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(m);
+        const centro = box.getCenter(new THREE.Vector3());
+        const dim = box.getSize(new THREE.Vector3());
+        const alto = Math.max(dim.y, (dim.x * H) / W) * 1.25;
+        const dist = alto / 2 / Math.tan(THREE.MathUtils.degToRad(15)) + dim.z / 2;
+        const cam = new THREE.PerspectiveCamera(30, W / H, Math.max(dist / 100, 0.01), dist * 10);
+        // di tre quarti, da davanti (+Z), un filo dall'alto
+        cam.position.set(centro.x + dist * 0.38, centro.y + alto * 0.06, centro.z + dist * 0.93);
+        cam.lookAt(centro);
+        dimensiona(W, H, 1);
+        ottieniRenderer().render(scena, cam);
+        // copiato subito, nello stesso giro del disegno: dopo il renderer può aver già svuotato la tela
+        const img = document.createElement("canvas");
+        img.width = W;
+        img.height = H;
+        img.getContext("2d").drawImage(ottieniRenderer().domElement, 0, 0, W, H);
+        let triangoli = 0;
+        m.traverse((n) => n.isMesh && !n.userData.contorno && (triangoli += (n.geometry.index ? n.geometry.index.count : n.geometry.attributes.position.count) / 3));
+        return { img, triangoli, clip: gltf.animations.map((c) => c.name) };
+      }
+
+      async function prepara(elenco) {
+        if (!ottieniRenderer()) return (stato.textContent = "Questo browser non ha WebGL.");
+        const righe = [];
+        for (const { nome, leggi } of elenco) {
+          stato.textContent = `Preparo ${nome}…`;
+          try {
+            const buffer = await leggi();
+            const prima = await foto(buffer, nome, false);
+            const dopo = await foto(buffer, nome, true);
+            righe.push({ nome, mb: buffer.byteLength / 1048576, prima, dopo });
+          } catch (e) {
+            console.warn(`"${nome}" non si legge.`, e);
+            righe.push({ nome, errore: true });
+          }
+        }
+        // il foglio: una riga per modello, prima a sinistra e dopo a destra
+        const tela = document.createElement("canvas");
+        tela.width = W * 2 + 12;
+        tela.height = righe.length * (H + RIGA);
+        const c = tela.getContext("2d");
+        c.fillStyle = "#0c1524";
+        c.fillRect(0, 0, tela.width, tela.height);
+        righe.forEach((r, i) => {
+          const y = i * (H + RIGA);
+          c.fillStyle = "#efe6d2";
+          c.font = "600 16px system-ui, sans-serif";
+          const dati = r.errore ? "non si legge" : `${Math.round(r.prima.triangoli).toLocaleString("it")} triangoli, ${r.mb.toFixed(2).replace(".", ",")} MB${r.prima.clip.length ? `, clip: ${r.prima.clip.join(", ")}` : ""}`;
+          c.fillText(`${r.nome}`, 4, y + 18);
+          c.font = "13px system-ui, sans-serif";
+          c.fillStyle = "#c9a55c";
+          c.fillText(dati.length > 90 ? dati.slice(0, 89) + "…" : dati, 4, y + 35);
+          if (r.errore) return;
+          c.drawImage(r.prima.img, 0, y + RIGA, W, H);
+          c.drawImage(r.dopo.img, W + 12, y + RIGA, W, H);
+          c.font = "600 13px system-ui, sans-serif";
+          c.fillStyle = "rgb(239 230 210 / 0.85)";
+          c.fillText("prima", 8, y + RIGA + H - 10);
+          c.fillText("dopo, nel gioco", W + 20, y + RIGA + H - 10);
+        });
+        const url = tela.toDataURL("image/jpeg", 0.88);
+        const foglio = document.getElementById("foglio");
+        foglio.src = url;
+        foglio.alt = `Prima e dopo di ${righe.length} modelli`;
+        foglio.hidden = false;
+        const scarica = document.getElementById("scarica");
+        scarica.href = url;
+        scarica.hidden = false;
+        stato.textContent = `Fatto: ${righe.length} modelli.`;
+        const salva = new URLSearchParams(location.search).get("salva");
+        if (salva) {
+          const blob = await new Promise((ok) => tela.toBlob(ok, "image/jpeg", 0.88));
+          const ris = await fetch(`/salva-foglio?nome=${encodeURIComponent(salva)}`, { method: "POST", body: blob }).catch(() => null);
+          stato.textContent += ris && ris.ok ? " Foglio salvato." : " Il foglio non è stato salvato.";
+        }
+        window.__fatto = true;
+      }
+
+      const file = (new URLSearchParams(location.search).get("file") || "").split(",").filter(Boolean);
+      if (file.length) {
+        prepara(file.map((f) => ({ nome: f.split("/").pop(), leggi: () => fetch(`../${f}`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status)))) })));
+      }
+      const zona = document.getElementById("zona");
+      zona.addEventListener("dragover", (e) => (e.preventDefault(), zona.classList.add("sopra")));
+      zona.addEventListener("dragleave", () => zona.classList.remove("sopra"));
+      zona.addEventListener("drop", (e) => {
+        e.preventDefault();
+        zona.classList.remove("sopra");
+        const glb = [...e.dataTransfer.files].filter((f) => /\.(glb|fbx)$/i.test(f.name));
+        if (glb.length) prepara(glb.map((f) => ({ nome: f.name, leggi: () => f.arrayBuffer() })));
+      });
+    </script>
+  </body>
+</html>
