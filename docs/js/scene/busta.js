@@ -1,4 +1,4 @@
-// Scena 1: la busta sulla scrivania. Un tocco la apre, esce il dossier con il
+// Scena 1: la busta nera col sigillo di ceralacca. Un tocco rompe il sigillo, esce il dossier con il
 // viso del bersaglio, l'età e l'ordine. In fondo: "Accetta la missione".
 
 import { h, creaScena, scrivi, stampa, ridotto } from "../util.js";
@@ -45,7 +45,8 @@ export function monta(palco, { CONFIG, vai, risorse }) {
       h("p", { class: "busta__titolo" }, CONFIG.evento.titolo),
       h("p", { class: "timbro timbro--segnale busta__timbro" }, "Aprire subito"),
     ),
-    h("div", { class: "busta__aletta" }, h("span", { class: "busta__bottone" })),
+    h("div", { class: "busta__aletta" }),
+    h("span", { class: "busta__sigillo", "aria-hidden": "true" }, "30"),
   );
   const invitoTocco = h("p", { class: "tocca" }, "Tocca la busta");
   const root = h("section", { class: "scena scena--busta" }, h("div", { class: "busta-area" }, busta, invitoTocco), dossier);
@@ -85,7 +86,9 @@ export function monta(palco, { CONFIG, vai, risorse }) {
     const tl = s.tl();
     tl.to(invitoTocco, { autoAlpha: 0, duration: 0.15 }, 0)
       .to(busta, { rotation: 0, y: 0, duration: 0.2 }, 0)
-      .to(busta.querySelector(".busta__aletta"), { rotationX: -180, duration: 0.4, ease: "power2.inOut" }, 0.05)
+      // il sigillo salta via, poi si alza l'aletta
+      .to(busta.querySelector(".busta__sigillo"), { scale: 1.35, rotation: 24, y: -14, autoAlpha: 0, duration: 0.2, ease: "power2.out" }, 0)
+      .to(busta.querySelector(".busta__aletta"), { rotationX: -180, duration: 0.4, ease: "power2.inOut" }, 0.14)
       .set(busta.querySelector(".busta__aletta"), { zIndex: 0 })
       .call(() => suoni.carta_gira())
       .to(busta.querySelector(".busta__foglio"), { yPercent: -58, duration: 0.42, ease: "power3.out" })
@@ -99,7 +102,7 @@ export function monta(palco, { CONFIG, vai, risorse }) {
     const righe = [
       [nome.valore, b.nomeInCodice],
       [eta.valore, b.eta],
-      [segni.valore, "coppola, gilet, spritz sempre in mano."],
+      [segni.valore, "coppola, gilet, spritz in mano. Mai senza la sua dama."],
     ];
     for (const [el, testo] of righe) {
       const w = scrivi(el, testo, { cps: 30 });

@@ -39,7 +39,7 @@ const MODI = {
 export async function prepara() {
   if (!ottieniRenderer()) return false;
   await caricaModelli();
-  if (document.fonts && document.fonts.load) await document.fonts.load('400 40px "Bowlby One"').catch(() => {});
+  if (document.fonts && document.fonts.load) await document.fonts.load('400 40px "Gloock"').catch(() => {});
   return true;
 }
 
@@ -50,8 +50,11 @@ const RETICOLO_FUCILE = (() => {
     const l = i % 2 ? 2.2 : 3.6;
     tacche += `<path d="M${100 - d} ${100 - l}v${l * 2}M${100 + d} ${100 - l}v${l * 2}M${100 - l} ${100 - d}h${l * 2}M${100 - l} ${100 + d}h${l * 2}"/>`;
   }
-  return `<g fill="none" stroke="currentColor" stroke-linecap="round">
-    <g stroke-width="0.7"><path d="M22 100H90M110 100H178M100 22V90M100 110V178"/>${tacche}<circle cx="100" cy="100" r="10"/></g>
+  // di notte le linee sono chiare: sotto hanno un filo scuro, per restare leggibili anche sulla facciata illuminata
+  const linee = `<path d="M22 100H90M110 100H178M100 22V90M100 110V178"/>${tacche}<circle cx="100" cy="100" r="10"/>`;
+  return `<g fill="none" stroke="#05080f" stroke-opacity="0.6" stroke-linecap="round" stroke-width="1.7">${linee}</g>
+  <g fill="none" stroke="currentColor" stroke-linecap="round">
+    <g stroke-width="0.7">${linee}</g>
     <g stroke-width="3.2"><path d="M0 100H22M178 100H200M100 178V200"/></g>
   </g><circle class="reticolo__punto" cx="100" cy="100" r="1.5" fill="currentColor"/>`;
 })();
@@ -548,6 +551,7 @@ export function monta(palco, { CONFIG, vai, dati }) {
     const verso = (x, z) => Math.atan2(x - bersaglio.radice.position.x, z - bersaglio.radice.position.z);
     const porta = mondo.porta;
     const tl = s.tl();
+    mondo.sussulto();
     tl.call(() => scoppia(mondo.palloncini.zero), null, 0.05)
       .call(
         () => {
@@ -646,6 +650,8 @@ export function monta(palco, { CONFIG, vai, dati }) {
     const altezzaTesta = a.testaMondo(tmp).y;
     // la testa sta un po' sopra il centro: sotto resta posto per il braccio con la bottiglia
     a.radice.position.y = occhio.y - altezzaTesta + 0.13;
+    // la festa va in penombra: resta un faro su di lui
+    mondo.faroSu(a.radice.position, occhio, altezzaTesta);
     bottiglia = creaBottiglia();
     a.impugna("dx", bottiglia, { segueBraccio: true });
     // spunta dal basso

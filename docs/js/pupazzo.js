@@ -26,7 +26,18 @@ export const oggetti = {
     const vetro = toon("#e9f6f8");
     g.add(pezzo(geo.cilindro(0.005, 0.005, 0.08, 8), vetro, { p: [0, 0.047, 0] }, false));
     g.add(pezzo(geo.cilindro(0.028, 0.03, 0.006, 14), vetro, { p: [0, 0.008, 0] }));
-    g.add(pezzo(geo.sfera(14), toon(colore), { p: [0, 0.118, 0], s: [0.034, 0.04, 0.034] }));
+    g.add(pezzo(geo.cilindro(0.03, 0.013, 0.05, 14), toon(colore), { p: [0, 0.112, 0] }));
+    g.add(pezzo(geo.cilindro(0.029, 0.03, 0.03, 14), vetro, { p: [0, 0.152, 0] }, false));
+    return g;
+  },
+  /** Flute di spumante. */
+  flute(colore = "#f0d58c") {
+    const g = gruppo();
+    const vetro = toon("#e9f6f8");
+    g.add(pezzo(geo.cilindro(0.004, 0.004, 0.07, 8), vetro, { p: [0, 0.043, 0] }, false));
+    g.add(pezzo(geo.cilindro(0.025, 0.027, 0.005, 14), vetro, { p: [0, 0.008, 0] }));
+    g.add(pezzo(geo.cilindro(0.02, 0.007, 0.085, 12), toon(colore), { p: [0, 0.12, 0] }));
+    g.add(pezzo(geo.cilindro(0.021, 0.02, 0.03, 12), vetro, { p: [0, 0.177, 0] }, false));
     return g;
   },
   /** Bottiglia di spumante: l'asse è lungo -y, cioè continua la direzione dell'avambraccio. */
@@ -86,21 +97,49 @@ function texBusto(o) {
     c.lineCap = "round";
     const inch = INCHIOSTRO;
     if (o.gonna) {
-      // scollo
+      const nude = o.spalle === "nude";
       c.fillStyle = o.pelle;
-      c.beginPath();
-      c.ellipse(cx, -6, 26, 46, 0, 0, PI * 2);
-      c.fill();
       c.strokeStyle = inch;
-      c.lineWidth = 4;
-      c.stroke();
+      if (nude) {
+        // abito senza spalline: pelle tutt'intorno fino alla scollatura a cuore
+        const y = 50;
+        const orlo = () => {
+          c.lineTo(cx - 50, y);
+          c.quadraticCurveTo(cx - 20, y - 5, cx, y + 17);
+          c.quadraticCurveTo(cx + 20, y - 5, cx + 50, y);
+          c.lineTo(W, y);
+        };
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.lineTo(0, y);
+        orlo();
+        c.lineTo(W, 0);
+        c.closePath();
+        c.fill();
+        c.lineWidth = 3;
+        c.beginPath();
+        c.moveTo(0, y);
+        orlo();
+        c.stroke();
+      } else {
+        // scollo
+        c.beginPath();
+        c.ellipse(cx, -6, 26, 46, 0, 0, PI * 2);
+        c.fill();
+        c.lineWidth = 4;
+        c.stroke();
+      }
       if (o.collana) {
         c.fillStyle = o.collana;
-        for (let i = -3; i <= 3; i++) {
+        c.lineWidth = 1.6;
+        const grano = (x, y, r) => {
           c.beginPath();
-          c.arc(cx + i * 7, 30 - Math.abs(i) * 3.5, 3.4, 0, PI * 2);
+          c.arc(x, y, r, 0, PI * 2);
           c.fill();
-        }
+          if (nude) c.stroke(); // sulla pelle l'oro si perde: un filo d'inchiostro intorno
+        };
+        for (let i = -3; i <= 3; i++) grano(cx + i * 7, 30 - Math.abs(i) * 3.5, 3.4);
+        if (nude) grano(cx, 39.5, 5); // il ciondolo
       }
       return;
     }
@@ -264,6 +303,7 @@ function creaTesta(o) {
 
   // orecchie
   for (const v of [-1, 1]) cranio.add(pezzo(geo.sfera(10), pelle, { p: [v * 0.1, 0.002, -0.006], s: [0.014, 0.028, 0.02] }));
+  if (o.orecchini) for (const v of [-1, 1]) cranio.add(pezzo(geo.sfera(8), toon(o.orecchini), { p: [v * 0.106, -0.034, -0.002], s: 0.0125 }));
 
   // naso
   cranio.add(pezzo(geo.sfera(12), pelle, { p: [0, -0.018, sup(0, -0.018) + 0.003], s: [0.0135, 0.025, 0.02] }));
@@ -288,7 +328,12 @@ function creaTesta(o) {
     const palp = pezzo(geo.calotta(12, 0, PI * 0.42), toon(o.pelle, { side: THREE.DoubleSide }), { p: [v * ex, ey, ez - 0.004], s: [0.0212, 0.0235, 0.0135] }, false);
     palpebre.push(palp);
     cranio.add(palp);
-    const sop = pezzo(geo.capsula(0.0072, 0.034, 6), piatto(colSop), { r: [0, 0, PI / 2] }, false);
+    const sop = pezzo(geo.capsula(o.ciglia ? 0.0044 : 0.0072, o.ciglia ? 0.03 : 0.034, 6), piatto(colSop), { r: [0, 0, PI / 2] }, false);
+    // ciglia: due trattini all'angolo esterno dell'occhio
+    if (o.ciglia) {
+      cranio.add(pezzo(geo.capsula(0.0026, 0.016, 5), nero, { p: [v * (ex + 0.021), ey + 0.011, ez - 0.003], r: [0, 0, PI / 2 + v * 0.75] }, false));
+      cranio.add(pezzo(geo.capsula(0.0024, 0.012, 5), nero, { p: [v * (ex + 0.024), ey + 0.002, ez - 0.005], r: [0, 0, PI / 2 + v * 0.3] }, false));
+    }
     const perno = gruppo({ p: [v * ex, SOP_Y, sup(ex, SOP_Y) + 0.005] });
     perno.add(sop);
     sopracciglia.push(perno);
@@ -310,7 +355,7 @@ function creaTesta(o) {
   // bocca: tre forme pronte, se ne mostra una
   const by = -0.072;
   const bocca = gruppo({ p: [0, by, sup(0, by) + (conBarba ? 0.008 : 0.002)] });
-  const matBocca = piatto(conBarba ? "#ffffff" : "#4a1a20");
+  const matBocca = piatto(o.labbra || (conBarba ? "#ffffff" : "#4a1a20"));
   const sorriso = pezzo(geo.toro(0.021, 0.0048, PI, 14), matBocca, { p: [0, 0.012, 0], r: [0, 0, PI] }, false);
   const linea = pezzo(geo.capsula(0.0052, 0.03, 6), matBocca, { r: [0, 0, PI / 2] }, false);
   const tondo = pezzo(geo.sfera(10), piatto("#4a1a20"), { s: [0.013, 0.017, 0.006] }, false);
@@ -327,9 +372,18 @@ function creaTesta(o) {
       cranio.add(pezzo(geo.sfera(12), capelli, { p: [x, y, z], s: 0.05 }));
     }
   } else {
-    cranio.add(pezzo(geo.calotta(24, 0, PI * 0.53), capelli, { s: [R.x * 1.05, R.y * 1.05, R.z * 1.05], r: [-0.44, 0, 0] }));
-    if (stile === "lunghi") {
+    const k = cappello ? 1.05 : 1.085; // sotto il cappello resta aderente
+    cranio.add(pezzo(geo.calotta(24, 0, PI * 0.53), capelli, { s: [R.x * k, R.y * k, R.z * k], r: [-0.44, 0, 0] }));
+    if (stile === "lunghi" || stile === "onde") {
       cranio.add(pezzo(geo.calotta(20, 0, PI, PI, PI), toon(colCapelli, { side: THREE.DoubleSide }), { p: [0, -0.07, -0.022], s: [0.116, 0.2, 0.105] }));
+    }
+    if (stile === "onde" && !cappello) {
+      // riga di lato: un ciuffo morbido sulla fronte e due ciocche che scendono davanti alle spalle
+      cranio.add(pezzo(geo.sfera(14), capelli, { p: [0.034, 0.094, 0.062], s: [0.082, 0.04, 0.052], r: [0.55, 0, -0.42] }));
+      for (const v of [-1, 1]) {
+        cranio.add(pezzo(geo.capsula(0.03, 0.15, 8), capelli, { p: [v * 0.101, -0.075, 0.016], r: [0.1, 0, v * 0.1] }));
+        cranio.add(pezzo(geo.sfera(10), capelli, { p: [v * 0.097, -0.19, 0.03], s: [0.034, 0.045, 0.034] }));
+      }
     }
     if (stile === "raccolti") cranio.add(pezzo(geo.sfera(14), capelli, { p: [0, 0.1, -0.085], s: 0.05 }));
   }
@@ -401,7 +455,7 @@ function creaTesta(o) {
 
 const BASE = {
   pelle: "#E8B48C",
-  capelli: { stile: "corti", colore: "#2B2118" },
+  capelli: { stile: "corti", colore: "#2B2118" }, // stile: "corti" | "lunghi" | "onde" | "raccolti" | "ricci" | "calvo"
   barba: "nessuna", // "nessuna" | "corta" | "baffi"
   cappello: null, // { tipo, colore, fascia }
   occhiali: false,
@@ -412,8 +466,13 @@ const BASE = {
   papillon: null,
   grembiule: null,
   collana: null,
+  spalle: null, // "nude": con `gonna`, abito senza spalline e braccia scoperte
+  ciglia: false, // ciglia e sopracciglia sottili
+  labbra: null, // colore del rossetto
+  orecchini: null, // colore
   pantaloni: "#3A4252",
   gonna: null,
+  lunga: false, // con `gonna`: abito da sera fino alla caviglia (non per chi è seduto)
   scarpe: "#2B2118",
   espressione: "neutro",
   seduto: false,
@@ -457,13 +516,15 @@ export function creaPersonaggio(opzioni = {}) {
   // bacino e gonna
   corpo.add(pezzo(geo.sfera(16), toon(o.gonna || o.pantaloni), { p: [0, 0.975, 0], s: [0.158, 0.1, 0.108] }));
   if (o.gonna) {
-    corpo.add(pezzo(geo.cilindro(0.155, 0.25, 0.46, 20), toon(o.gonna), { p: [0, 0.8, 0], s: [1, 1, 0.8] }));
+    const lunga = o.lunga && !o.seduto;
+    corpo.add(pezzo(geo.cilindro(0.155, lunga ? 0.28 : 0.25, lunga ? 0.88 : 0.46, 20), toon(o.gonna), { p: [0, lunga ? 0.59 : 0.8, 0], s: [1, 1, 0.8] }));
   }
 
   // busto: perno in vita, per piegarsi
   const busto = gruppo({ p: [0, 1.0, 0] });
   corpo.add(busto);
-  const colSpalle = o.giacca || o.gilet || o.gonna || o.camicia;
+  const scoperte = !!o.gonna && !o.giacca && o.spalle === "nude";
+  const colSpalle = scoperte ? o.pelle : o.giacca || o.gilet || o.gonna || o.camicia;
   busto.add(pezzo(tronco(), toon("#ffffff", { map: texBusto(o) }), { p: [0, 0.235, 0], s: [1, 1, 0.62] }));
   busto.add(pezzo(geo.sfera(18), toon(colSpalle), { p: [0, 0.445, 0], s: [0.192, 0.062, 0.12] }));
   busto.add(pezzo(geo.cilindro(0.047, 0.05, 0.1, 12), pelle, { p: [0, 0.5, 0] }));
@@ -479,8 +540,8 @@ export function creaPersonaggio(opzioni = {}) {
   // braccia
   const braccia = {};
   const colManica = o.giacca || o.camicia;
-  const nudo = !o.giacca && o.maniche === "arrotolate";
-  const manica = toon(colManica);
+  const nudo = scoperte || (!o.giacca && o.maniche === "arrotolate");
+  const manica = scoperte ? pelle : toon(colManica);
   for (const [lato, x] of [["dx", -0.2], ["sx", 0.2]]) {
     const spalla = gruppo({ p: [x, 0.405, 0] });
     const gomito = gruppo({ p: [0, -0.27, 0] });
@@ -489,7 +550,7 @@ export function creaPersonaggio(opzioni = {}) {
     spalla.add(pezzo(geo.cilindro(0.054, 0.044, 0.27, 12), manica, { p: [0, -0.135, 0] }));
     gomito.add(pezzo(geo.sfera(12), nudo ? pelle : manica, { s: 0.044 }));
     gomito.add(pezzo(geo.cilindro(0.044, 0.034, 0.25, 12), nudo ? pelle : manica, { p: [0, -0.125, 0] }));
-    if (nudo) gomito.add(pezzo(geo.cilindro(0.052, 0.05, 0.05, 12), manica, { p: [0, 0.012, 0] }));
+    if (nudo && !scoperte) gomito.add(pezzo(geo.cilindro(0.052, 0.05, 0.05, 12), manica, { p: [0, 0.012, 0] }));
     gomito.add(pezzo(geo.sfera(12), pelle, { p: [0, -0.285, 0], s: [0.042, 0.054, 0.034] }));
     gomito.add(presa);
     spalla.add(gomito);

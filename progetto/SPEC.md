@@ -58,7 +58,7 @@ Lo stesso motore per i due rami:
 
 - Comandi: leva in basso a sinistra (con un po' di inerzia), oppure trascinare sulla veduta, oppure frecce della tastiera.
 - Il mirino ondeggia leggermente (respiro). Con "riduci movimento" resta fermo.
-- Sotto il mirino compare un'etichetta: "Civile" (gialla) o "Bersaglio" (rossa, e il reticolo diventa rosso).
+- Sotto il mirino compare un'etichetta: "Civile" (gialla) o "Bersaglio" (rossa, e il reticolo diventa rosso). Sulla dama del festeggiato, che gli sta accanto, dice "Civile: la sua dama".
 - Il pulsante **Spara** compare solo sul bersaglio e resta ancora 0,3 secondi se il mirino scappa.
 - Si parte lontano dal bersaglio. **Dopo 15 secondi** compaiono una freccia verso il bersaglio e il pulsante "Salta". **Dopo 35 secondi** la mano viene guidata piano verso il bersaglio.
 - Per il primo piano finale serve un passo libero davanti a chi guarda: se il cameriere si è fermato contro un muro o un tavolo, durante il buio la veduta si gira verso lo spazio aperto.

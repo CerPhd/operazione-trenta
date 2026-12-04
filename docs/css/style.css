@@ -1,4 +1,4 @@
-/* Operazione Trenta: colori, caratteri e base della pagina.
+/* Operazione Trenta: colori, caratteri e base della pagina. Direzione: gala di mezzanotte.
    Le scelte sono spiegate in progetto/STILE.md. */
 
 @font-face {
@@ -8,27 +8,26 @@
 }
 
 @font-face {
-  font-family: "Bowlby One";
-  src: url("../fonts/bowlby-one-latin-400-normal.woff2") format("woff2");
+  font-family: "Gloock";
+  src: url("../fonts/gloock-latin-400-normal.woff2") format("woff2");
   font-display: swap;
 }
 
 :root {
-  --inchiostro: #000000;
-  --scrivania: #0f3b33;
-  --manila: #d9aa52;
-  --manila-ombra: #b8862f;
-  --carta: #e9ede4;
-  --timbro: #5b3fa6;
-  --segnale: #e0281e;
-  --giallo: #f2b705;
+  --inchiostro: #0a0e17;
+  --notte: #0c1524;
+  --abisso: #05080f;
+  --ottone: #c9a55c;
+  --ottone-ombra: #8f7236;
+  --carta: #efe6d2;
+  --timbro: #1f2c4d;
+  --segnale: #c8262e;
+  --oro: #e2bd6a;
 
-  --cielo: #7cc6d6;
-  --muro: #e9a15b;
-  --persiane: #1f6f5c;
+  --cielo: #0d1a30;
 
   --macchina: "Special Elite", "Courier New", monospace;
-  --titoli: "Bowlby One", Impact, sans-serif;
+  --titoli: "Gloock", "Bodoni MT", Didot, Georgia, serif;
 
   --colonna: 30rem;
   --sicuro-su: env(safe-area-inset-top, 0px);
@@ -48,7 +47,7 @@ body {
 }
 
 body {
-  background: #07201c;
+  background: var(--abisso);
   color: var(--inchiostro);
   font-family: var(--macchina);
   font-size: 1.0625rem;
@@ -75,7 +74,7 @@ button {
 }
 
 :focus-visible {
-  outline: 3px solid var(--giallo);
+  outline: 3px solid var(--oro);
   outline-offset: 3px;
 }
 
@@ -89,9 +88,11 @@ button {
   height: 100dvh;
   margin: 0 auto;
   overflow: hidden;
+  /* una lampada da tavolo accesa su un piano scuro */
   background:
-    radial-gradient(120% 70% at 30% 10%, rgb(255 255 255 / 0.08), transparent 60%),
-    var(--scrivania);
+    radial-gradient(95% 58% at 50% 36%, rgb(201 165 92 / 0.17), transparent 68%),
+    radial-gradient(140% 90% at 50% 118%, rgb(0 0 0 / 0.6), transparent 55%),
+    var(--notte);
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
@@ -138,7 +139,8 @@ button {
   padding: 0.55rem;
   border: 0;
   border-radius: 50%;
-  background: rgb(0 0 0 / 0.45);
+  background: rgb(5 8 15 / 0.62);
+  box-shadow: inset 0 0 0 1px rgb(201 165 92 / 0.45);
   color: var(--carta);
   cursor: pointer;
 }
@@ -155,45 +157,53 @@ button {
   display: inline;
 }
 
-/* Tasti: etichette battute a macchina con l'ombra piena. */
+/* Tasti: targhette scure battute a macchina, con un filetto d'ottone. */
 .tasto {
+  --fondo: var(--inchiostro);
+  --filo: rgb(201 165 92 / 0.85);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 3rem;
-  padding: 0.75rem 1.1rem 0.6rem;
+  padding: 0.8rem 1.1rem 0.62rem;
   border: 0;
-  border-radius: 0.2rem;
-  background: var(--inchiostro);
+  border-radius: 0.12rem;
+  background: var(--fondo);
   color: var(--carta);
   font-family: var(--macchina);
   font-size: 1rem;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   text-decoration: none;
   text-align: center;
   line-height: 1.15;
-  box-shadow: 0.22rem 0.28rem 0 rgb(0 0 0 / 0.3);
+  box-shadow:
+    inset 0 0 0 0.2rem var(--fondo),
+    inset 0 0 0 calc(0.2rem + 1px) var(--filo),
+    0 0.35rem 0.8rem rgb(0 0 0 / 0.38);
   cursor: pointer;
   transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
 }
 .tasto:active {
-  transform: translate(0.14rem, 0.18rem);
-  box-shadow: 0.08rem 0.1rem 0 rgb(0 0 0 / 0.3);
+  transform: translateY(0.1rem);
+  box-shadow:
+    inset 0 0 0 0.2rem var(--fondo),
+    inset 0 0 0 calc(0.2rem + 1px) var(--filo),
+    0 0.1rem 0.25rem rgb(0 0 0 / 0.38);
 }
 .tasto--segnale {
-  background: var(--segnale);
+  --fondo: var(--segnale);
+  --filo: rgb(255 255 255 / 0.6);
   color: #fff;
 }
 .tasto--chiaro {
-  background: transparent;
+  --fondo: transparent;
+  --filo: rgb(201 165 92 / 0.8);
   color: var(--carta);
-  box-shadow: none;
-  border: 0.12rem solid rgb(233 237 228 / 0.6);
 }
 
 .sopratitolo {
-  color: var(--giallo);
+  color: var(--oro);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   font-size: 0.9rem;
@@ -201,32 +211,45 @@ button {
 .titolone {
   font-family: var(--titoli);
   font-weight: 400;
-  font-size: clamp(2.1rem, 10.5vw, 3.1rem);
-  line-height: 1;
+  font-size: clamp(2.4rem, 12vw, 3.5rem);
+  line-height: 0.98;
+  letter-spacing: -0.01em;
   color: var(--carta);
   text-wrap: balance;
 }
 
-/* Un foglio del dossier: carta con le righe e il margine da ufficio. */
+/* Un foglio del dossier: cartoncino avorio con il filetto doppio dei biglietti da cerimonia. */
 .foglio {
   position: relative;
   width: 100%;
-  padding: 2.5rem 1.5rem 2rem 2.75rem;
+  padding: 2.5rem 1.6rem 2rem 1.9rem;
   background:
-    linear-gradient(90deg, transparent 1.9rem, rgb(91 63 166 / 0.45) 1.9rem 1.96rem, transparent 1.96rem),
-    repeating-linear-gradient(transparent 0 1.55rem, rgb(91 63 166 / 0.16) 1.55rem 1.6rem),
+    linear-gradient(160deg, rgb(255 255 255 / 0.5), transparent 38%),
     var(--carta);
-  box-shadow: 0.35rem 0.5rem 0 rgb(0 0 0 / 0.35);
+  box-shadow:
+    0 1.4rem 2.6rem rgb(0 0 0 / 0.55),
+    0 0.2rem 0.4rem rgb(0 0 0 / 0.4);
   transform: rotate(-1.2deg);
+}
+
+.foglio::before {
+  content: "";
+  position: absolute;
+  inset: 0.5rem;
+  border: 1px solid rgb(10 14 23 / 0.7);
+  box-shadow:
+    inset 0 0 0 0.16rem var(--carta),
+    inset 0 0 0 calc(0.16rem + 1px) rgb(143 114 54 / 0.9);
+  pointer-events: none;
 }
 
 .foglio h1 {
   margin: 0 0 0.75rem;
   font-family: var(--titoli);
   font-weight: 400;
-  font-size: clamp(2rem, 9vw, 2.75rem);
-  line-height: 1.02;
-  letter-spacing: 0.01em;
+  font-size: clamp(2.1rem, 9.6vw, 2.9rem);
+  line-height: 1;
+  letter-spacing: 0;
 }
 
 .foglio p {
@@ -234,20 +257,22 @@ button {
   max-width: 28ch;
 }
 
-/* Timbro d'ufficio: viola di base, rosso con .timbro--segnale. */
+/* Timbro: inchiostro blu notte di base, ceralacca con .timbro--segnale. */
 .timbro {
   display: inline-block;
   margin: 0 0 1.25rem;
-  padding: 0.2rem 0.7rem 0.1rem;
-  border: 0.2rem solid currentColor;
-  border-radius: 0.3rem;
+  padding: 0.24rem 0.7rem 0.16rem;
+  border: 0.12rem solid currentColor;
+  outline: 1px solid currentColor;
+  outline-offset: 0.12rem;
+  border-radius: 0.1rem;
   color: var(--timbro);
   font-family: var(--titoli);
-  font-size: 1.05rem;
-  letter-spacing: 0.12em;
+  font-size: 1rem;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   transform: rotate(-6deg);
-  opacity: 0.85;
+  opacity: 0.9;
 }
 
 .timbro--segnale {
@@ -269,7 +294,7 @@ button {
   aspect-ratio: 3 / 4;
   perspective: 50rem;
   cursor: pointer;
-  filter: drop-shadow(0.4rem 0.6rem 0 rgb(0 0 0 / 0.35));
+  filter: drop-shadow(0 1.1rem 1.3rem rgb(0 0 0 / 0.6));
 }
 .busta__corpo,
 .busta__tasca,
@@ -279,14 +304,12 @@ button {
   inset: 0;
 }
 .busta__corpo {
-  background: var(--manila-ombra);
-  border-radius: 0.25rem;
+  background: var(--abisso);
+  border-radius: 0.2rem;
 }
 .busta__foglio {
   inset: 5% 7% 6%;
-  background:
-    repeating-linear-gradient(transparent 0 1.1rem, rgb(91 63 166 / 0.18) 1.1rem 1.16rem),
-    var(--carta);
+  background: var(--carta);
 }
 .busta__tasca {
   display: grid;
@@ -295,44 +318,58 @@ button {
   gap: 0.3rem;
   padding: 0 0.9rem 1.5rem;
   background:
-    linear-gradient(rgb(255 255 255 / 0.1), transparent 40%),
-    var(--manila);
-  border-radius: 0.25rem;
+    linear-gradient(155deg, rgb(255 255 255 / 0.1), transparent 45%),
+    #161e30;
+  color: var(--carta);
+  border-radius: 0.2rem;
   clip-path: polygon(0 0, 50% 30%, 100% 0, 100% 100%, 0 100%);
   text-align: center;
 }
 .busta__riga {
-  font-size: 0.82rem;
-  letter-spacing: 0.08em;
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
+  color: var(--ottone);
 }
 .busta__titolo {
   font-family: var(--titoli);
-  font-size: clamp(1.25rem, 6vw, 1.6rem);
+  font-size: clamp(1.5rem, 7.2vw, 1.95rem);
   line-height: 1.05;
 }
 .busta__timbro {
-  margin: 0.7rem 0 0;
-  font-size: 0.92rem;
+  margin: 0.8rem 0 0;
+  font-size: 0.8rem;
+  color: var(--ottone);
 }
 .busta__aletta {
   z-index: 2;
   bottom: auto;
   height: 34%;
-  background: linear-gradient(var(--manila), var(--manila-ombra));
+  background: linear-gradient(#263049, #121929);
   clip-path: polygon(0 0, 100% 0, 50% 100%);
   transform-origin: 50% 0;
 }
-.busta__bottone {
+.busta__sigillo {
   position: absolute;
+  z-index: 3;
   left: 50%;
-  bottom: 14%;
-  width: 0.95rem;
-  height: 0.95rem;
-  margin-left: -0.475rem;
-  border-radius: 50%;
-  background: var(--segnale);
-  box-shadow: 0 0 0 0.14rem rgb(0 0 0 / 0.55);
+  top: 34%;
+  display: grid;
+  place-items: center;
+  width: 3.1rem;
+  height: 3.1rem;
+  margin: -1.8rem 0 0 -1.55rem;
+  border-radius: 46% 54% 52% 48% / 52% 47% 53% 48%;
+  background: radial-gradient(circle at 35% 30%, #e2494e, var(--segnale) 45%, #7d131a 100%);
+  box-shadow:
+    inset 0 0 0 0.32rem rgb(0 0 0 / 0.13),
+    inset 0 0 0 0.38rem rgb(255 255 255 / 0.13),
+    0 0.15rem 0.35rem rgb(0 0 0 / 0.55);
+  color: rgb(66 8 13 / 0.8);
+  font-family: var(--titoli);
+  font-size: 1.25rem;
+  line-height: 1;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.22);
 }
 .tocca {
   color: var(--carta);
@@ -351,12 +388,12 @@ button {
   grid-area: 1 / 1;
   width: min(100%, 26rem);
   margin: 0;
-  padding: 2.2rem 1.2rem 1.4rem 2.6rem;
+  padding: 2.3rem 1.5rem 1.5rem 1.9rem;
   transform: rotate(-1.2deg);
 }
 .dossier h1 {
   margin: 0.1rem 0 0.9rem;
-  font-size: clamp(1.7rem, 8.4vw, 2.3rem);
+  font-size: clamp(1.9rem, 9vw, 2.5rem);
 }
 .dossier__testata {
   font-size: 0.8rem;
@@ -377,7 +414,7 @@ button {
   bottom: -0.55rem;
   margin: 0;
   font-size: 0.8rem;
-  background: rgb(255 255 255 / 0.7);
+  background: rgb(239 230 210 / 0.82);
 }
 .graffetta {
   position: absolute;
@@ -385,7 +422,7 @@ button {
   left: 3.4rem;
   width: 1rem;
   height: 2.9rem;
-  border: 0.17rem solid #8f97a3;
+  border: 0.15rem solid #b08d4a;
   border-radius: 0.6rem;
   box-shadow: 0.06rem 0.1rem 0 rgb(0 0 0 / 0.25);
 }
@@ -400,8 +437,8 @@ button {
 .foto {
   aspect-ratio: 300 / 340;
   padding: 0.3rem 0.3rem 0.9rem;
-  background: #fff;
-  box-shadow: 0.15rem 0.2rem 0 rgb(0 0 0 / 0.28);
+  background: #f8f4ea;
+  box-shadow: 0 0.25rem 0.55rem rgb(0 0 0 / 0.32);
   transform: rotate(-3deg);
 }
 .foto__vuota,
@@ -410,7 +447,7 @@ button {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  background: #c7d2c0;
+  background: #111a2c;
 }
 .foglio .campo {
   max-width: none;
@@ -477,12 +514,14 @@ button {
   gap: 0.1rem;
   padding: 0.5rem 0.5rem 0.65rem;
   border: 0;
-  border-radius: 0.2rem;
-  background: var(--carta);
+  border-radius: 0.12rem;
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.45), transparent 40%), var(--carta);
   color: var(--inchiostro);
   text-align: left;
   font-family: var(--macchina);
-  box-shadow: 0.35rem 0.45rem 0 rgb(0 0 0 / 0.35);
+  box-shadow:
+    0 1rem 1.8rem rgb(0 0 0 / 0.5),
+    0 0.15rem 0.3rem rgb(0 0 0 / 0.4);
   cursor: pointer;
 }
 .carta--a {
@@ -496,8 +535,8 @@ button {
   width: 100%;
   aspect-ratio: 16 / 10;
   max-height: 22dvh;
-  background: #1c4a40 center / cover no-repeat;
-  box-shadow: inset 0 0 0 0.12rem var(--inchiostro);
+  background: #111a2c center / cover no-repeat;
+  box-shadow: inset 0 0 0 1px var(--inchiostro);
 }
 .carta__immagine--tetto {
   /* il mirino sopra la veduta dal tetto */
@@ -508,14 +547,14 @@ button {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(var(--inchiostro), var(--inchiostro)) center / 100% 0.08rem no-repeat,
-    linear-gradient(var(--inchiostro), var(--inchiostro)) center / 0.08rem 100% no-repeat,
-    radial-gradient(circle at center, transparent 0 46%, rgb(0 0 0 / 0.75) 47%);
+    linear-gradient(rgb(239 230 210 / 0.85), rgb(239 230 210 / 0.85)) center / 100% 1px no-repeat,
+    linear-gradient(rgb(239 230 210 / 0.85), rgb(239 230 210 / 0.85)) center / 1px 100% no-repeat,
+    radial-gradient(circle at center, transparent 0 46%, rgb(3 6 12 / 0.85) 47%);
 }
 .carta__titolo {
   margin-top: 0.45rem;
   font-family: var(--titoli);
-  font-size: clamp(1.4rem, 7vw, 1.8rem);
+  font-size: clamp(1.6rem, 7.8vw, 2.05rem);
   line-height: 1;
 }
 .carta__sotto {
@@ -527,10 +566,10 @@ button {
   bottom: 0.5rem;
   margin: 0;
   font-size: 0.85rem;
-  background: rgb(233 237 228 / 0.85);
+  background: rgb(239 230 210 / 0.85);
 }
 .scelta__nota {
-  color: rgb(233 237 228 / 0.75);
+  color: rgb(239 230 210 / 0.75);
   font-size: 0.9rem;
   text-align: center;
 }
@@ -540,7 +579,7 @@ button {
 .scena--mira {
   display: block;
   padding: 0;
-  background: #050807;
+  background: #03060c;
   touch-action: none;
   overflow: hidden;
 }
@@ -573,14 +612,14 @@ button {
 .reticolo {
   position: absolute;
   pointer-events: none;
-  color: var(--inchiostro);
+  color: var(--carta);
   transition: color 0.12s;
 }
 .mira--bersaglio .reticolo {
   color: var(--segnale);
 }
 .mira--civile .reticolo {
-  color: #4a4a4a;
+  color: #8c96a8;
 }
 .etichetta {
   position: absolute;
@@ -590,13 +629,13 @@ button {
   width: fit-content;
   margin-inline: auto;
   padding: 0.22rem 0.55rem 0.1rem;
-  background: var(--giallo);
+  background: var(--oro);
   color: var(--inchiostro);
   font-size: 0.8rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
-  box-shadow: 0.12rem 0.15rem 0 rgb(0 0 0 / 0.5);
+  box-shadow: 0 0.2rem 0.5rem rgb(0 0 0 / 0.55);
   pointer-events: none;
 }
 .mira--bersaglio .etichetta {
@@ -611,10 +650,12 @@ button {
   width: fit-content;
   margin-inline: auto;
   padding: 0.15rem 0.7rem 0;
-  border: 0.22rem solid currentColor;
-  border-radius: 0.3rem;
+  border: 0.14rem solid currentColor;
+  outline: 1px solid currentColor;
+  outline-offset: 0.12rem;
+  border-radius: 0.1rem;
   color: var(--segnale);
-  background: rgb(233 237 228 / 0.88);
+  background: rgb(239 230 210 / 0.88);
   font-family: var(--titoli);
   font-size: clamp(1.5rem, 8vw, 2.2rem);
   letter-spacing: 0.08em;
@@ -627,7 +668,7 @@ button {
   width: 2.6rem;
   height: 2.6rem;
   margin: -1.3rem 0 0 -1.3rem;
-  color: var(--giallo);
+  color: var(--oro);
   transform: rotate(var(--giro, 0rad)) translateY(calc(var(--raggio, 6rem) * -1));
   pointer-events: none;
   animation: batti 0.6s ease-in-out infinite alternate;
@@ -646,9 +687,11 @@ button {
   margin-left: calc(var(--d) / -2);
   border-radius: 50%;
   box-shadow:
-    0 0 0 0.35rem #0b1512,
-    0 0 0 0.75rem #1d3a33,
-    0 0 0 0.95rem #0b1512;
+    0 0 0 0.28rem var(--abisso),
+    0 0 0 0.4rem var(--ottone),
+    0 0 0 0.92rem #0b111e,
+    0 0 0 1rem rgb(201 165 92 / 0.4),
+    0 1.6rem 3rem 1rem rgb(0 0 0 / 0.6);
 }
 .mira--lente .lente::after {
   /* il bordo scuro della lente */
@@ -656,7 +699,7 @@ button {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  box-shadow: inset 0 0 1.6rem 0.5rem rgb(0 0 0 / 0.6);
+  box-shadow: inset 0 0 1.8rem 0.6rem rgb(0 0 0 / 0.72);
   pointer-events: none;
 }
 .mira--lente .reticolo,
@@ -696,13 +739,13 @@ button {
   width: 3.4rem;
   height: 3.4rem;
   margin: -1.7rem 0 0 -1.7rem;
-  color: #fff;
+  color: var(--carta);
 }
 .mira--piena.mira--bersaglio .reticolo {
   color: var(--segnale);
 }
 .mira--piena.mira--civile .reticolo {
-  color: var(--giallo);
+  color: var(--oro);
 }
 .mira--piena .freccia {
   left: 50%;
@@ -725,10 +768,10 @@ button {
   width: 7.4rem;
   height: 7.4rem;
   border-radius: 50%;
-  background: rgb(233 237 228 / 0.14);
+  background: rgb(239 230 210 / 0.1);
   box-shadow:
-    inset 0 0 0 0.16rem rgb(233 237 228 / 0.55),
-    0 0 0 0.3rem rgb(0 0 0 / 0.25);
+    inset 0 0 0 0.12rem rgb(201 165 92 / 0.75),
+    0 0 0 0.3rem rgb(0 0 0 / 0.3);
   touch-action: none;
   cursor: grab;
 }
@@ -740,7 +783,7 @@ button {
   height: 3.3rem;
   margin: -1.65rem 0 0 -1.65rem;
   border-radius: 50%;
-  background: var(--carta);
+  background: radial-gradient(circle at 35% 30%, #fffaf0, var(--carta) 60%, #cdbf9f);
   box-shadow:
     inset 0 -0.3rem 0 rgb(0 0 0 / 0.18),
     0 0.2rem 0 rgb(0 0 0 / 0.4);
@@ -753,20 +796,24 @@ button {
   bottom: calc(1.6rem + var(--sicuro-giu));
   width: 6.6rem;
   height: 6.6rem;
-  border: 0.22rem solid var(--inchiostro);
+  border: 0.16rem solid var(--abisso);
   border-radius: 50%;
-  background: var(--segnale);
+  background: radial-gradient(circle at 35% 28%, #e54a4f, var(--segnale) 55%, #8a151c);
   color: #fff;
   font-family: var(--titoli);
-  font-size: 1.25rem;
+  font-size: 1.4rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  box-shadow: 0 0.4rem 0 var(--inchiostro);
+  box-shadow:
+    0 0 0 0.14rem var(--ottone),
+    0 0.42rem 0 0.12rem var(--abisso);
   cursor: pointer;
 }
 .spara:active {
   transform: translateY(0.25rem);
-  box-shadow: 0 0.15rem 0 var(--inchiostro);
+  box-shadow:
+    0 0 0 0.14rem var(--ottone),
+    0 0.16rem 0 0.12rem var(--abisso);
 }
 /* Prendi o riponi la pistola: sopra il pulsante di sparo. */
 .arma {
@@ -777,9 +824,9 @@ button {
   min-width: 5.6rem;
   min-height: 3rem;
   padding: 0.6rem 0.8rem 0.45rem;
-  border: 0.18rem solid var(--inchiostro);
-  border-radius: 0.3rem;
-  background: var(--giallo);
+  border: 0.12rem solid var(--abisso);
+  border-radius: 0.12rem;
+  background: var(--ottone);
   color: var(--inchiostro);
   font-family: var(--macchina);
   font-size: 0.95rem;
@@ -804,7 +851,7 @@ button {
 @keyframes chiama {
   50% {
     scale: 1.09;
-    box-shadow: 0 0.28rem 0 var(--inchiostro), 0 0 0 0.3rem rgb(242 183 5 / 0.45);
+    box-shadow: 0 0.28rem 0 var(--inchiostro), 0 0 0 0.3rem rgb(226 189 106 / 0.45);
   }
 }
 
@@ -820,7 +867,7 @@ button {
   padding: 0.5rem 1rem 0.35rem;
   border: 0;
   background: none;
-  color: rgb(233 237 228 / 0.8);
+  color: rgb(239 230 210 / 0.8);
   font-family: var(--macchina);
   font-size: 0.85rem;
   letter-spacing: 0.1em;
@@ -856,15 +903,15 @@ button {
   width: fit-content;
   margin-inline: auto;
   padding: 0.6rem 1.1rem 0.4rem;
-  border: 0.22rem solid var(--inchiostro);
+  border: 0.16rem solid var(--inchiostro);
   border-radius: 1.4rem;
-  background: #fff;
+  background: var(--carta);
   color: var(--inchiostro);
   font-family: var(--titoli);
   font-size: clamp(1.7rem, 9vw, 2.5rem);
   line-height: 1.05;
   white-space: nowrap;
-  box-shadow: 0.3rem 0.35rem 0 var(--inchiostro);
+  box-shadow: 0.22rem 0.28rem 0 var(--inchiostro);
 }
 .fumetto::after {
   content: "";
@@ -873,9 +920,9 @@ button {
   bottom: -1.3rem;
   width: 1.5rem;
   height: 1.4rem;
-  background: #fff;
+  background: var(--carta);
   border: solid var(--inchiostro);
-  border-width: 0 0.22rem 0.22rem 0;
+  border-width: 0 0.16rem 0.16rem 0;
   clip-path: polygon(0 0, 100% 0, 60% 100%);
   transform: skewX(-12deg);
 }
@@ -897,12 +944,13 @@ button {
   top: 34%;
   text-align: center;
   font-family: var(--titoli);
-  font-size: clamp(5rem, 31vw, 10rem);
+  font-size: clamp(5.4rem, 33vw, 10.5rem);
   line-height: 1;
-  color: var(--giallo);
-  -webkit-text-stroke: 0.06em var(--inchiostro);
+  letter-spacing: -0.02em;
+  color: var(--oro);
+  -webkit-text-stroke: 0.035em var(--inchiostro);
   paint-order: stroke fill;
-  text-shadow: 0.07em 0.08em 0 var(--segnale);
+  text-shadow: 0.05em 0.06em 0 var(--segnale);
   pointer-events: none;
 }
 .nero {
@@ -958,7 +1006,7 @@ button {
   margin: auto;
 }
 .invito {
-  padding: 2rem 1.2rem 1.4rem 2.6rem;
+  padding: 2.2rem 1.5rem 1.5rem 1.9rem;
   transform: rotate(-0.8deg);
 }
 .invito__timbro {
@@ -975,20 +1023,18 @@ button {
   max-width: 11.5ch;
 }
 .invito__anni {
-  background: linear-gradient(transparent 55%, rgb(242 183 5 / 0.75) 55%);
+  background: linear-gradient(transparent 58%, rgb(226 189 106 / 0.75) 58%);
 }
 .trenta {
   position: absolute;
-  top: 4.9rem;
-  right: 0.9rem;
+  top: 4.5rem;
+  right: 1.25rem;
   font-family: var(--titoli);
-  font-size: clamp(4.2rem, 23vw, 6rem);
+  font-size: clamp(4.8rem, 26vw, 6.8rem);
   line-height: 0.85;
   color: var(--segnale);
-  -webkit-text-stroke: 0.05em var(--inchiostro);
-  paint-order: stroke fill;
-  text-shadow: 0.07em 0.07em 0 var(--giallo);
-  transform: rotate(7deg);
+  text-shadow: 0.045em 0.045em 0 var(--ottone);
+  transform: rotate(6deg);
 }
 .invito__dati {
   margin: 1.5rem 0 1.1rem;
@@ -1013,7 +1059,7 @@ button {
 }
 .dato--luogo .dato__valore {
   font-family: var(--titoli);
-  font-size: 1.5rem;
+  font-size: 1.7rem;
   line-height: 1.1;
 }
 .dato--indirizzo {

@@ -20,7 +20,7 @@ Per provare e sostituire i modelli 3D serve invece il server di lavoro (`python 
 ## Crediti
 
 - [GSAP](https://gsap.com) di GreenSock, licenza standard gratuita.
-- [Three.js](https://threejs.org) r170, licenza MIT (compresi `GLTFLoader`, `BufferGeometryUtils`, `SkeletonUtils` e, in `strumenti/`, `GLTFExporter`).
+- [Three.js](https://threejs.org) r170, licenza MIT (compresi `GLTFLoader`, `BufferGeometryUtils`, `SkeletonUtils` e, in `strumenti/`, `GLTFExporter`, `FBXLoader`, `NURBSCurve` e `NURBSUtils`). In `strumenti/vendor/` c'è anche [fflate](https://github.com/101arrowz/fflate) 0.8.2 di Arjun Barrett, licenza MIT, che serve a `FBXLoader`.
 - Edificio: ["Modern Building - Gallery - Office"](https://sketchfab.com/3d-models/modern-building-gallery-office-5546323923cf4b539071809d87a3e3b8) di [cjmitchell](https://sketchfab.com/cjmitchell), licenza [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/), modificato (vedi `docs/modelli/CREDITI.md`).
-- Caratteri [Special Elite](https://fonts.google.com/specimen/Special+Elite) (Apache 2.0) e [Bowlby One](https://fonts.google.com/specimen/Bowlby+One) (SIL OFL 1.1). Le licenze sono in `docs/fonts/`.
+- Caratteri [Special Elite](https://fonts.google.com/specimen/Special+Elite) (Apache 2.0) e [Gloock](https://fonts.google.com/specimen/Gloock) (SIL OFL 1.1). Le licenze sono in `docs/fonts/`.
 - Le skill in `.claude/skills/` appartengono ai rispettivi autori; origine e versione sono in `skills-lock.json`.

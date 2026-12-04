@@ -4,7 +4,8 @@
 import { h, creaScena, stampa, ridotto } from "../util.js";
 import { suoni } from "../audio.js";
 
-const COLORI = ["#e0281e", "#f2b705", "#5b3fa6", "#1f6f5c", "#e9ede4"];
+// coriandoli da gala: oro, avorio, ceralacca, blu notte
+const COLORI = ["#c9a55c", "#efe6d2", "#c8262e", "#e2bd6a", "#31446f"];
 
 export function monta(palco, { CONFIG, vai }) {
   const e = CONFIG.evento;

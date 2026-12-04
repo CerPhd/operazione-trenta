@@ -29,12 +29,11 @@ export const MODELLI = {
 
   personaggi: {
     bersaglio: null,
+    dama: null,
     cuoco: null,
     signora: { file: "signora.glb", altezza: 1.8 },
     calvo: { file: "calvo.glb", altezza: 1.8 },
-    cameriere: null,
     ragazzo: null,
-    nonna: null,
     borsalino: null,
   },
 
@@ -56,6 +55,7 @@ export const MODELLI = {
     griglia: null,
     tavoloTorta: null,
     sedia: null,
+    lampada: null, // lampada a stelo: origine a terra
     cipresso: null,
     palloncino3: null, // origine al centro del pallone
     palloncino0: null,

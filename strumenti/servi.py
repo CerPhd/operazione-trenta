@@ -178,6 +178,17 @@ class Gestore(http.server.SimpleHTTPRequestHandler):
         try:
             if not self.di_casa():
                 raise Rifiuto("richiesta non ammessa")
+            if parti.path == "/strumenti/api/anteprima":
+                # l'immagine del link disegnata da strumenti/anteprima.html: diventa docs/og.jpg
+                lunghezza = int(self.headers.get("Content-Length") or 0)
+                if not 0 < lunghezza <= 2 * 1024 * 1024:
+                    raise Rifiuto("immagine mancante o troppo grande")
+                dati = self.rfile.read(lunghezza)
+                if dati[:3] != b"\xff\xd8\xff":
+                    raise Rifiuto("non è un'immagine JPEG")
+                with open(os.path.join(RADICE, "docs", "og.jpg"), "wb") as f:
+                    f.write(dati)
+                return self.rispondi(200, {"ok": True, "file": "docs/og.jpg", "peso": lunghezza})
             voce = domanda.get("voce", "")
             if not NOME_VOCE.match(voce):
                 raise Rifiuto("nome della voce non valido")

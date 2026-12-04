@@ -2,7 +2,7 @@
 // le carte della scelta. Si scattano una volta sola, mentre si guarda la busta.
 
 import { THREE, ottieniRenderer, dimensiona, liberaTele } from "./tre.js";
-import { creaMondo, vassoioInMano } from "./mondo.js";
+import { creaMondo, vassoioInMano, luciDiSera, creaBagliori } from "./mondo.js";
 import { caricaModelli, creaAttore, oggetto } from "./attori.js";
 import { opzioniBersaglio, oggetti } from "./pupazzo.js";
 
@@ -10,7 +10,7 @@ export async function creaIstantanee(CONFIG) {
   const r = ottieniRenderer();
   if (!r) return null;
   await caricaModelli();
-  if (document.fonts && document.fonts.load) await document.fonts.load('400 40px "Bowlby One"').catch(() => {});
+  if (document.fonts && document.fonts.load) await document.fonts.load('400 40px "Gloock"').catch(() => {});
 
   const scatta = (scena, cam, w, h) => {
     dimensiona(w, h, 2);
@@ -22,11 +22,16 @@ export async function creaIstantanee(CONFIG) {
 
   // ritratto: una foto di sorveglianza, tre quarti, col bicchiere alzato
   const studio = new THREE.Scene();
-  studio.background = new THREE.Color("#c7d2c0");
-  studio.add(new THREE.AmbientLight("#ffffff", 0.95));
-  const luce = new THREE.DirectionalLight("#fff6e0", 2.5);
-  luce.position.set(-4, 6, 6);
-  studio.add(luce);
+  // di sera, con le luci della festa sfocate dietro
+  studio.background = new THREE.Color("#101a30");
+  const [notte, lume] = luciDiSera();
+  lume.position.set(-4, 6, 6);
+  lume.intensity = 2.3;
+  studio.add(notte, lume);
+  const bagliore = creaBagliori();
+  for (const [x, y, misura, colore, forza] of [[-0.95, 1.95, 0.9, "#ffc46b", 0.5], [-0.35, 1.2, 0.6, "#ffd9a0", 0.4], [0.75, 2.1, 0.7, "#ffc46b", 0.45], [1.35, 1.45, 1.0, "#ffb95e", 0.4], [0.3, 1.0, 0.5, "#93a5d8", 0.35], [-1.5, 1.35, 0.7, "#ffe2ad", 0.3]]) {
+    studio.add(bagliore(colore, misura, [x, y, -2.6], forza));
+  }
   const lui = creaAttore("bersaglio", opzioniBersaglio(CONFIG.bersaglio.aspetto, { espressione: "sorriso", posa: { sx: { s: [-0.5, 0, 0.2], g: -1.75 } } }));
   lui.impugna("sx", oggetto("spritz", oggetti.spritz));
   studio.add(lui.radice);

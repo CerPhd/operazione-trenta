@@ -234,7 +234,7 @@ export function ottieniRenderer() {
   if (renderer || fallito) return renderer;
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
-    renderer.setClearColor("#7cc6d6");
+    renderer.setClearColor("#0a1222");
     renderer.domElement.className = "tela3d";
   } catch {
     fallito = true;

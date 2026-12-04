@@ -21,6 +21,18 @@ export const CONFIG = {
     },
   },
 
+  // La dama del festeggiato: gli sta accanto in abito da sera, col calice in mano.
+  // Cambia i colori per farla somigliare. La pagina è pubblica: niente nomi.
+  dama: {
+    aspetto: {
+      pelle: "#E8B48C",
+      capelli: "#2B2118",
+      acconciatura: "onde", // "onde" | "lunghi" | "raccolti" | "corti" | "ricci"
+      abito: "#c8262e",
+      rossetto: "#b3202c",
+    },
+  },
+
   evento: {
     titolo: "Operazione Trenta",
     giorno: "Domenica 13 dicembre 2026",
