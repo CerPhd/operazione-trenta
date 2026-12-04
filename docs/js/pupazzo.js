@@ -8,17 +8,50 @@ const PI = Math.PI;
 
 /* ---------- Oggetti da tenere in mano (origine: il punto di presa) ---------- */
 
+// Geometrie tornite dello spritz: si fanno una volta sola.
+const tornio = new Map();
+const tornita = (chiave, punti, fetta = [0, PI * 2], seg = 32) => {
+  if (!tornio.has(chiave)) tornio.set(chiave, new THREE.LatheGeometry(punti.map(([r, y]) => new THREE.Vector2(r, y)), seg, fetta[0], fetta[1]));
+  return tornio.get(chiave);
+};
+// profilo della coppa a palloncino: [raggio, altezza] in metri, dallo stelo all'orlo
+const COPPA = [[0.0055, 0.074], [0.019, 0.079], [0.034, 0.092], [0.0435, 0.112], [0.0455, 0.132], [0.0435, 0.155], [0.039, 0.176], [0.0365, 0.188]];
+// il liquido segue la parete da dentro fino al livello, poi chiude in alto
+const LIQUIDO = [[0, 0.077], [0.017, 0.0815], [0.0325, 0.094], [0.042, 0.113], [0.0438, 0.132], [0.0428, 0.15], [0, 0.15]];
+
 export const oggetti = {
-  /** Spritz nel calice a palloncino. */
+  /** Spritz nel calice a palloncino: ghiaccio, mezza fetta d'arancia e cannuccia. Origine alla base. */
   spritz() {
     const g = gruppo();
     const vetro = toon("#e9f6f8");
-    g.add(pezzo(geo.cilindro(0.005, 0.005, 0.075, 8), vetro, { p: [0, 0.045, 0] }, false));
-    g.add(pezzo(geo.cilindro(0.03, 0.032, 0.006, 14), vetro, { p: [0, 0.008, 0] }));
-    g.add(pezzo(geo.sfera(16), toon("#f26b1d"), { p: [0, 0.118, 0], s: [0.043, 0.04, 0.043] }));
-    g.add(pezzo(geo.toro(0.034, 0.004), vetro, { p: [0, 0.148, 0], r: [PI / 2, 0, 0] }, false));
-    g.add(pezzo(geo.cilindro(0.003, 0.003, 0.12, 6), toon("#e0281e"), { p: [0.012, 0.16, 0], r: [0, 0, -0.25] }, false));
-    g.add(pezzo(geo.cilindro(0.02, 0.02, 0.005, 12), toon("#f2b705"), { p: [-0.03, 0.152, 0], r: [PI / 2, 0, 0.3] }, false));
+    const coppa = toon("#dcf0f4", { transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, unico: true });
+    const riflesso = toon("#ffffff", { transparent: true, opacity: 0.6, depthWrite: false, unico: true });
+    // piede e stelo, pieni
+    g.add(pezzo(geo.cilindro(0.033, 0.035, 0.004, 24), vetro, { p: [0, 0.002, 0] }));
+    g.add(pezzo(geo.cilindro(0.0042, 0.0055, 0.071, 10), vetro, { p: [0, 0.039, 0] }, false));
+    // la coppa trasparente, un riflesso di luce e l'orlo
+    g.add(pezzo(tornita("coppa", COPPA), coppa, {}, false));
+    g.add(pezzo(tornita("riflesso", COPPA.slice(2, 7).map(([r, y]) => [r + 0.0008, y]), [2.2, 0.28], 6), riflesso, {}, false));
+    g.add(pezzo(geo.toro(0.0365, 0.0012, PI * 2, 32), riflesso, { p: [0, 0.188, 0], r: [PI / 2, 0, 0] }, false));
+    // lo spritz: arancione Aperol, la superficie un filo più chiara
+    g.add(pezzo(tornita("liquido", LIQUIDO), toon("#ff5a14"), {}));
+    g.add(pezzo(geo.disco(0.0426, 28), toon("#ff8a3d"), { p: [0, 0.1502, 0], r: [-PI / 2, 0, 0] }, false));
+    // ghiaccio che affiora
+    const ghiaccio = toon("#f2fbff", { transparent: true, opacity: 0.8, unico: true });
+    for (const [x, z, ry, rz] of [[-0.016, 0.01, 0.5, 0.3], [0.006, -0.018, 1.1, -0.2], [0.018, 0.012, 0.2, 0.45]]) {
+      g.add(pezzo(geo.scatola(0.017, 0.016, 0.017), ghiaccio, { p: [x, 0.151, z], r: [0.25, ry, rz] }, false));
+    }
+    // mezza fetta d'arancia infilata contro il vetro: buccia, albedo e polpa
+    const fetta = gruppo({ p: [-0.028, 0.152, 0.018], r: [0, -0.9, 0.12] });
+    for (const [r, h, colore, bordo] of [[0.03, 0.005, "#f07a12", true], [0.0275, 0.0056, "#fff0cf", false], [0.0245, 0.0062, "#ffad2b", false]]) {
+      fetta.add(pezzo(geo.cilindro(r, r, h, 20, false), toon(colore), { r: [PI / 2, 0, 0], s: [1, 1, 1] }, bordo));
+    }
+    // si vede solo la metà sopra il liquido: l'altra metà sta sotto
+    g.add(fetta);
+    // cannuccia rossa, inclinata verso il bordo
+    g.add(pezzo(geo.cilindro(0.0028, 0.0028, 0.15, 8), toon("#c8262e"), { p: [0.014, 0.17, -0.004], r: [0.08, 0, -0.22] }, false));
+    // chi ha le dita (Mixamo) lo stringe per lo stelo, non per la base
+    g.userData.presaY = 0.04;
     return g;
   },
   calice(colore = "#8e1f3a") {
@@ -28,6 +61,7 @@ export const oggetti = {
     g.add(pezzo(geo.cilindro(0.028, 0.03, 0.006, 14), vetro, { p: [0, 0.008, 0] }));
     g.add(pezzo(geo.cilindro(0.03, 0.013, 0.05, 14), toon(colore), { p: [0, 0.112, 0] }));
     g.add(pezzo(geo.cilindro(0.029, 0.03, 0.03, 14), vetro, { p: [0, 0.152, 0] }, false));
+    g.userData.presaY = 0.045;
     return g;
   },
   /** Flute di spumante. */
@@ -38,6 +72,7 @@ export const oggetti = {
     g.add(pezzo(geo.cilindro(0.025, 0.027, 0.005, 14), vetro, { p: [0, 0.008, 0] }));
     g.add(pezzo(geo.cilindro(0.02, 0.007, 0.085, 12), toon(colore), { p: [0, 0.12, 0] }));
     g.add(pezzo(geo.cilindro(0.021, 0.02, 0.03, 12), vetro, { p: [0, 0.177, 0] }, false));
+    g.userData.presaY = 0.04;
     return g;
   },
   /** Bottiglia di spumante: l'asse è lungo -y, cioè continua la direzione dell'avambraccio. */

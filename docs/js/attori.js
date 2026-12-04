@@ -493,7 +493,11 @@ function attoreModello(nome, modello, opzioni) {
     impugna(lato, cosa) {
       const presa = prese[lato];
       while (presa.children.length) presa.remove(presa.children[0]);
-      if (cosa) presa.add(cosa);
+      if (cosa) {
+        // con le dita il bicchiere si stringe per lo stelo: `presaY` è l'altezza dello stelo sopra la base
+        if (nocche[lato] && cosa.userData.presaY) cosa.position.y = -cosa.userData.presaY;
+        presa.add(cosa);
+      }
       return cosa;
     },
     fai(azione, durata) {
