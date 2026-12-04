@@ -39,7 +39,7 @@ La mira si prende **in tutti e due i rami**. Cambia solo il punto di vista.
 
 ### 1. La busta e il dossier (`docs/js/scene/busta.js`)
 
-Una busta color manila sulla scrivania. Un tocco la apre: esce il foglio del dossier con il ritratto del bersaglio (preso dal modello 3D, oppure `bersaglio.foto` in `config.js`), nome in codice, età, segni particolari e l'ordine, battuti a macchina. Un tocco sul foglio finisce subito la scrittura. Pulsante: "Accetta la missione".
+Un tavolino tondo di noce visto dall'alto, sotto la lampada, con sopra la busta nera chiusa dalla ceralacca. Un tocco la apre: salta il sigillo, l'aletta si ribalta e la busta si sfila verso il basso, mentre la lettera resta sul tavolino e ci si avvicina per leggerla. La busta è in due strati, uno sotto e uno sopra la lettera, così non si compenetrano mai. Appena la lettera è posata ci cade sopra il ritratto del bersaglio (preso dal modello 3D, oppure `bersaglio.foto` in `config.js`): si scatta mentre si guarda la busta e aspetta solo i modelli che lo riguardano, non quelli pesanti del resto della festa. Poi nome in codice, età, segni particolari e l'ordine, battuti a macchina. Un tocco sul foglio finisce subito la scrittura. Pulsante: "Accetta la missione".
 
 ### 2. La scelta (`docs/js/scene/scelta.js`)
 

@@ -15,6 +15,7 @@ const PI = Math.PI;
 const caricati = new Map(); // "gruppo/nome" -> { scena, clip, voce }
 let clona = (o) => o.clone(true);
 let promessa = null;
+const inArrivo = new Map(); // "gruppo/nome" -> promessa di quel solo modello
 
 /** Aspetta una promessa al massimo `ms`: un modello lento non deve bloccare il gioco. */
 const entro = (promessa, ms) => Promise.race([promessa, new Promise((_, no) => setTimeout(() => no(new Error("tempo scaduto")), ms))]);
@@ -39,27 +40,31 @@ export function caricaModelli() {
     }
   }
   if (!lista.length) return (promessa = Promise.resolve(caricati));
-  promessa = (async () => {
-    try {
-      const [{ GLTFLoader }, utili] = await Promise.all([import("../vendor/GLTFLoader.js"), import("../vendor/SkeletonUtils.js")]);
-      clona = utili.clone;
-      const loader = new GLTFLoader();
-      const base = new URL(MODELLI.cartella || "modelli/", document.baseURI).href;
-      await Promise.all(
-        lista.map(async ([chiave, voce, g]) => {
-          try {
-            caricati.set(chiave, await leggi(loader, new URL(voce.file, base).href, voce, g));
-          } catch (e) {
-            console.warn(`Modello "${voce.file}" non caricato, resta la versione in codice.`, e);
-          }
-        }),
-      );
-    } catch (e) {
-      console.warn("Lettore dei modelli non disponibile.", e);
-    }
-    return caricati;
-  })();
+  const lettore = Promise.all([import("../vendor/GLTFLoader.js"), import("../vendor/SkeletonUtils.js")]).then(([{ GLTFLoader }, utili]) => {
+    clona = utili.clone;
+    return new GLTFLoader();
+  });
+  const base = new URL(MODELLI.cartella || "modelli/", document.baseURI).href;
+  for (const [chiave, voce, g] of lista) {
+    inArrivo.set(
+      chiave,
+      lettore
+        .then((loader) => leggi(loader, new URL(voce.file, base).href, voce, g))
+        .then((modello) => void caricati.set(chiave, modello))
+        .catch((e) => console.warn(`Modello "${voce.file}" non caricato, resta la versione in codice.`, e)),
+    );
+  }
+  promessa = Promise.all(inArrivo.values()).then(() => caricati);
   return promessa;
+}
+
+/**
+ * Aspetta solo i modelli indicati ("personaggi/bersaglio", "oggetti/spritz"), senza attendere gli altri:
+ * il ritratto del dossier non deve restare fermo dietro a un modello pesante che non lo riguarda.
+ */
+export function modelliPronti(...chiavi) {
+  caricaModelli();
+  return Promise.all(chiavi.map((c) => inArrivo.get(c)));
 }
 
 /** Legge un .glb e lo prepara come lo vuole il gioco: via luci e camere, toni netti, contorno. */

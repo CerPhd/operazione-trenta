@@ -17,12 +17,16 @@ const palco = document.getElementById("palco");
 /* Il 3D (Three.js, mondo, scena di mira) si carica in sottofondo mentre si legge il dossier. */
 const risorse = {
   mira: import("./scene/mira.js").catch((e) => (console.warn("Scena 3D non disponibile.", e), null)),
+  ritratto: null,
   istantanee: null,
 };
-risorse.istantanee = risorse.mira
+const scatti = risorse.mira
   .then(() => import("./istantanee.js"))
   .then((m) => m.creaIstantanee(CONFIG))
   .catch((e) => (console.warn("Istantanee non disponibili.", e), null));
+// il ritratto per il dossier arriva subito; le vedute per le carte quando sono caricati tutti i modelli
+risorse.ritratto = scatti.then((f) => f && f.ritratto).catch((e) => (console.warn("Ritratto non disponibile.", e), null));
+risorse.istantanee = scatti.then((f) => f && f.tutte).catch((e) => (console.warn("Istantanee non disponibili.", e), null));
 
 const SCENE = { busta, scelta, invito, senza3d };
 let smonta = null;
