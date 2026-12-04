@@ -73,8 +73,32 @@ async function leggiFbx(buffer) {
   return oggetto;
 }
 
+/**
+ * Ciglia e capelli a ciocche dell'FBX hanno la trasparenza in una texture a parte (alphaMap), che il .glb non ha:
+ * la si copia nel canale alfa della texture del colore. Senza, diventano rettangoli pieni.
+ */
+function conAlfa(mappa, alfa) {
+  const w = mappa.image.width;
+  const h = mappa.image.height;
+  const tela = document.createElement("canvas");
+  tela.width = w;
+  tela.height = h;
+  const c = tela.getContext("2d", { willReadFrequently: true });
+  c.drawImage(alfa.image, 0, 0, w, h);
+  const a = c.getImageData(0, 0, w, h).data;
+  c.clearRect(0, 0, w, h);
+  c.drawImage(mappa.image, 0, 0, w, h);
+  const img = c.getImageData(0, 0, w, h);
+  // come three: l'alfa sta nel verde della alphaMap
+  for (let i = 0; i < img.data.length; i += 4) img.data[i + 3] = Math.min(img.data[i + 3], a[i + 1]);
+  c.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(tela);
+  for (const k of ["flipY", "wrapS", "wrapT", "colorSpace", "name"]) t[k] = mappa[k];
+  return t;
+}
+
 /** Materiali dell'FBX nel tipo che il .glb conosce. Le texture rimaste fuori dal file si perdono: lo dice `note`. */
-function sistemaMateriali(radice, note) {
+function sistemaMateriali(radice, note, textureMassima = TEXTURE_MASSIMA_FBX) {
   const fatti = new Map();
   const grandi = new Set();
   let perse = 0;
@@ -85,17 +109,20 @@ function sistemaMateriali(radice, note) {
       mappa = null;
       perse++;
     }
-    const ritaglio = !!m.transparent || m.alphaTest > 0;
+    // trasparenza a ritaglio (MASK nel .glb): niente problemi di ordine fra le ciocche
+    const ritaglioAlfa = !!(mappa && m.alphaMap && m.alphaMap.image && (m.alphaMap.image.width || m.alphaMap.image.data));
+    if (ritaglioAlfa) mappa = conAlfa(mappa, m.alphaMap);
+    const ritaglio = !!m.transparent || m.alphaTest > 0 || ritaglioAlfa;
     // senza trasparenze il JPEG pesa molto meno del PNG
     if (mappa) mappa.userData.mimeType = ritaglio ? "image/png" : "image/jpeg";
-    if (mappa && Math.max(mappa.image.width || 0, mappa.image.height || 0) > TEXTURE_MASSIMA_FBX) grandi.add(mappa);
+    if (mappa && textureMassima && Math.max(mappa.image.width || 0, mappa.image.height || 0) > textureMassima) grandi.add(mappa);
     const nuovo = new THREE.MeshStandardMaterial({
       name: m.name,
       color: m.color ? m.color.clone() : new THREE.Color("#ffffff"),
       map: mappa,
-      transparent: !!m.transparent,
+      transparent: !!m.transparent && !ritaglioAlfa,
       opacity: m.opacity == null ? 1 : m.opacity,
-      alphaTest: m.alphaTest || 0,
+      alphaTest: ritaglioAlfa ? 0.3 : m.alphaTest || 0,
       side: m.side,
       vertexColors: !!m.vertexColors,
       roughness: 1,
@@ -109,7 +136,7 @@ function sistemaMateriali(radice, note) {
     n.material = Array.isArray(n.material) ? n.material.map(converti) : converti(n.material);
   });
   if (perse) note.push(["attento", `${perse === 1 ? "Una texture non era" : `${perse} texture non erano`} dentro l'FBX (solo il collegamento a un file esterno): quei materiali restano a tinta unita. Da Mixamo scarica "FBX Binary", che le incorpora.`]);
-  if (grandi.size) note.push(["nota", `${grandi.size === 1 ? `Una texture era più grande di ${TEXTURE_MASSIMA_FBX} px: l'ho ridotta` : `${grandi.size} texture erano più grandi di ${TEXTURE_MASSIMA_FBX} px: le ho ridotte`} a ${TEXTURE_MASSIMA_FBX} px, per il telefono basta.`]);
+  if (grandi.size) note.push(["nota", `${grandi.size === 1 ? `Una texture era più grande di ${textureMassima} px: l'ho ridotta` : `${grandi.size} texture erano più grandi di ${textureMassima} px: le ho ridotte`} a ${textureMassima} px, per il telefono basta.`]);
 }
 
 /**
@@ -233,22 +260,23 @@ function scrivi(scena, clip, textureMassima) {
 
 /**
  * Un personaggio .fbx (il download "With Skin" di Mixamo) diventa un .glb.
+ * `textureMassima`: lato massimo delle texture in pixel (0 = come sono nel file).
  * Restituisce { glb: ArrayBuffer, clip: [nomi], note: [[tipo, testo]] }.
  */
-export async function convertiFbx(buffer, nomeFile) {
+export async function convertiFbx(buffer, nomeFile, { textureMassima = TEXTURE_MASSIMA_FBX } = {}) {
   const note = [];
   const oggetto = await leggiFbx(buffer);
   let maglie = 0;
   oggetto.traverse((n) => n.isMesh && maglie++);
   if (!maglie) throw new Error("in questo FBX non c'è il modello, solo lo scheletro: è un file di sole animazioni. Carica prima il personaggio (da Mixamo: \"With Skin\") e poi aggiungi questo come animazione");
-  sistemaMateriali(oggetto, note);
+  sistemaMateriali(oggetto, note, textureMassima);
   alleggerisci(oggetto);
   const clip = nomina(conTracce(oggetto.animations), nomeFile, new Set());
   const scena = new THREE.Scene();
   scena.name = "Scene";
   scena.add(oggetto);
   scena.updateMatrixWorld(true);
-  const glb = await scrivi(scena, clip, TEXTURE_MASSIMA_FBX);
+  const glb = await scrivi(scena, clip, textureMassima);
   note.unshift(["nota", `Convertito da ${nomeFile} in .glb dentro questa pagina${clip.length ? `, con ${clip.length === 1 ? `la clip "${clip[0].name}"` : `${clip.length} clip`}` : ""}.`]);
   return { glb, clip: clip.map((c) => c.name), note };
 }

@@ -36,6 +36,17 @@ const sfumatura = (() => {
   return t;
 })();
 
+// Per i modelli esterni due toni soli, e un'ombra più chiara: sui visi realistici (Mixamo, Meshy) i tre toni
+// fanno macchie scure nelle orbite e sulle guance.
+const sfumaturaModelli = (() => {
+  const dati = new Uint8Array([175, 175, 175, 175, 255, 255, 255, 255]);
+  const t = new THREE.DataTexture(dati, dati.length, 1, THREE.RedFormat);
+  t.minFilter = THREE.NearestFilter;
+  t.magFilter = THREE.NearestFilter;
+  t.needsUpdate = true;
+  return t;
+})();
+
 const materiali = new Map();
 /** Materiale a toni netti. Con lo stesso colore si riusa lo stesso materiale. */
 export function toon(colore, opzioni = {}) {
@@ -93,6 +104,9 @@ export const matContornoOssa = new THREE.ShaderMaterial({
       #include <morphtarget_vertex>
       #include <skinning_vertex>
       #include <project_vertex>
+      // il guscio va un po' indietro (2,5 cm): così resta solo sul profilo e non traspare
+      // nelle cavità del viso (orbite, bocca), dove sembrerebbe un paio di occhiali neri
+      gl_Position = projectionMatrix * vec4(mvPosition.xy, mvPosition.z - 0.025, 1.0);
       vec3 nv = normalize(normalMatrix * objectNormal);
       vec2 dir = (projectionMatrix * vec4(nv, 0.0)).xy * ris;
       dir = dir / max(length(dir), 1e-5);
@@ -110,10 +124,12 @@ export function toonDa(m) {
     name: m.name,
     color: m.color ? m.color.clone() : new THREE.Color("#ffffff"),
     map: m.map || null,
-    gradientMap: sfumatura,
+    // la maschera di ciglia e ciocche di capelli: senza diventano rettangoli pieni
+    alphaMap: m.alphaMap || null,
+    gradientMap: sfumaturaModelli,
     transparent: m.transparent,
     opacity: m.opacity,
-    alphaTest: m.alphaTest,
+    alphaTest: m.alphaMap && m.transparent ? Math.max(m.alphaTest || 0, 0.3) : m.alphaTest,
     side: m.side,
     depthWrite: m.depthWrite,
     vertexColors: m.vertexColors,
@@ -127,6 +143,10 @@ export function toonDa(m) {
 export function vesti(oggetto, { stile = "toon", contorno = true } = {}) {
   const maglie = [];
   oggetto.traverse((n) => n.isMesh && !n.userData.contorno && maglie.push(n));
+  // i pezzi piccoli (occhi, denti) col bordo diventano macchie nere sul viso: sotto il 6% dell'altezza, niente bordo
+  oggetto.updateMatrixWorld(true);
+  const misura = (o) => new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
+  const alto = Math.max(misura(oggetto).y, 1e-6);
   for (const n of maglie) {
     if (stile !== "originale") {
       n.material = Array.isArray(n.material) ? n.material.map(toonDa) : toonDa(n.material);
@@ -135,6 +155,8 @@ export function vesti(oggetto, { stile = "toon", contorno = true } = {}) {
     // niente bordo su trasparenze, ritagli e carte a due facce (ciglia, capelli a ciocche): diventerebbero sagome nere
     const mat = [].concat(n.material);
     if (!contorno || mat.some((m) => m.transparent || m.alphaTest > 0 || m.side === THREE.DoubleSide)) continue;
+    const d = misura(n);
+    if (Math.max(d.x, d.y, d.z) < alto * 0.06) continue;
     let c;
     if (n.isSkinnedMesh) {
       c = new THREE.SkinnedMesh(n.geometry, matContornoOssa);

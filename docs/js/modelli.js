@@ -29,12 +29,12 @@ export const MODELLI = {
 
   personaggi: {
     bersaglio: null,
-    dama: null,
-    cuoco: null,
-    signora: { file: "signora.glb", altezza: 1.8 },
-    calvo: { file: "calvo.glb", altezza: 1.8 },
-    ragazzo: null,
-    borsalino: null,
+    dama: { file: "dama-mixamo.glb", altezza: 1.7 },
+    cuoco: { file: "cuoco-mixamo.glb", altezza: 1.8 },
+    signora: { file: "signora-mixamo.glb", altezza: 1.7 },
+    calvo: { file: "calvo-mixamo.glb", altezza: 1.8 },
+    ragazzo: { file: "ragazzo-mixamo.glb", altezza: 1.72 },
+    borsalino: { file: "borsalino-mixamo.glb", altezza: 1.75 },
   },
 
   // Oggetti in mano (origine dove li regge la mano, asse verso l'alto: per bicchieri e bottiglia è la base)

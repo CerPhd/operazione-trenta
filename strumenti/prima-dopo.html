@@ -8,6 +8,7 @@
       Per ogni modello .glb o .fbx: a sinistra com'è nel file, a destra come lo mostra il gioco (toni netti e
       contorno d'inchiostro, con le luci della sera). Si trascinano i file sulla pagina, oppure:
       strumenti/prima-dopo.html?file=prova/cuoco.glb,prova/dama.glb  (percorsi dalla radice del repository)
+      Con "personaggio.fbx|animazione.fbx" il personaggio prende la posa di quell'animazione (stesse ossa).
       Aperta da strumenti/fogli.py, con ?salva=nome il foglio finale viene anche salvato come JPEG.
     -->
     <style>
@@ -49,13 +50,34 @@
         return loader.parseAsync(buffer.slice(0), "");
       }
 
-      /** Una foto del modello: `cel` false = materiali del file, true = come nel gioco. */
-      async function foto(buffer, nome, cel) {
+      /** Le texture dei .fbx arrivano dopo il modello: senza aspettarle il personaggio esce nero. */
+      async function aspettaTexture(m) {
+        const tex = [];
+        m.traverse((n) => n.isMesh && [].concat(n.material).forEach((mt) => mt && mt.map && tex.push(mt.map)));
+        const pronta = (t) => t.image && (t.image.complete === undefined || (t.image.complete && t.image.naturalWidth > 0));
+        const fine = performance.now() + 15000;
+        while (tex.some((t) => !pronta(t)) && performance.now() < fine) await new Promise((ok) => setTimeout(ok, 100));
+        for (const t of tex) t.needsUpdate = true;
+      }
+
+      /** Una foto del modello: `cel` false = materiali del file, true = come nel gioco. `posa`: un altro file da cui prendere la clip. */
+      async function foto(buffer, nome, cel, posa) {
         const gltf = await leggiModello(buffer, nome);
+        await aspettaTexture(gltf.scene);
+        if (posa) gltf.animations = (await leggiModello(posa.buffer, posa.nome)).animations;
         const m = gltf.scene;
         const via = [];
         m.traverse((n) => (n.isLight || n.isCamera) && via.push(n));
         for (const n of via) n.removeFromParent();
+        // come nel gioco (voce `altezza`): i personaggi con le ossa alti 1,80 m, qualunque unità abbia il file
+        let ossa = false;
+        m.traverse((n) => n.isSkinnedMesh && (ossa = true));
+        if (ossa) {
+          m.updateMatrixWorld(true);
+          const h = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3()).y;
+          if (h > 0) m.scale.multiplyScalar(1.8 / h);
+          m.traverse((n) => n.isSkinnedMesh && (n.boundingBox = null));
+        }
         if (cel) vesti(m);
         const scena = new THREE.Scene();
         scena.background = new THREE.Color("#1b2742");
@@ -68,6 +90,8 @@
           mixer.update(Math.min(0.5, clip.duration / 2));
         }
         m.updateMatrixWorld(true);
+        // i personaggi con le ossa tengono in memoria il riquadro della posa a T: si ricalcola su quella attuale
+        m.traverse((n) => n.isSkinnedMesh && n.computeBoundingBox());
         const box = new THREE.Box3().setFromObject(m);
         const centro = box.getCenter(new THREE.Vector3());
         const dim = box.getSize(new THREE.Vector3());
@@ -92,12 +116,13 @@
       async function prepara(elenco) {
         if (!ottieniRenderer()) return (stato.textContent = "Questo browser non ha WebGL.");
         const righe = [];
-        for (const { nome, leggi } of elenco) {
+        for (const { nome, leggi, posa } of elenco) {
           stato.textContent = `Preparo ${nome}…`;
           try {
             const buffer = await leggi();
-            const prima = await foto(buffer, nome, false);
-            const dopo = await foto(buffer, nome, true);
+            const p = posa ? { nome: posa.nome, buffer: await posa.leggi() } : null;
+            const prima = await foto(buffer, nome, false, p);
+            const dopo = await foto(buffer, nome, true, p);
             righe.push({ nome, mb: buffer.byteLength / 1048576, prima, dopo });
           } catch (e) {
             console.warn(`"${nome}" non si legge.`, e);
@@ -148,7 +173,13 @@
 
       const file = (new URLSearchParams(location.search).get("file") || "").split(",").filter(Boolean);
       if (file.length) {
-        prepara(file.map((f) => ({ nome: f.split("/").pop(), leggi: () => fetch(`../${f}`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status)))) })));
+        const scarica = (f) => fetch(`../${f}`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))));
+        prepara(
+          file.map((voce) => {
+            const [f, a] = voce.split("|");
+            return { nome: f.split("/").pop(), leggi: () => scarica(f), posa: a && { nome: a.split("/").pop(), leggi: () => scarica(a) } };
+          }),
+        );
       }
       const zona = document.getElementById("zona");
       zona.addEventListener("dragover", (e) => (e.preventDefault(), zona.classList.add("sopra")));
