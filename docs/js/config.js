@@ -53,8 +53,8 @@ export const CONFIG = {
   rsvp: {
     aChi: "",
     entro: "",
-    modulo: "",
-    campi: { nome: "", presenza: "", persone: "", allergie: "" },
+    modulo: "https://docs.google.com/forms/d/e/1FAIpQLScUl60dwlToVEroPjW60F1KC0J-krQtDf4nSXaim21wVE0NZQ/formResponse",
+    campi: { nome: "entry.2068542787", presenza: "entry.890162476", persone: "entry.1841486541", allergie: "entry.1223249151" },
   },
 
   dressCode: "",
