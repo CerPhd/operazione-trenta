@@ -36,10 +36,10 @@ const sfumatura = (() => {
   return t;
 })();
 
-// Per i modelli esterni due toni soli, e un'ombra più chiara: sui visi realistici (Mixamo, Meshy) i tre toni
-// fanno macchie scure nelle orbite e sulle guance.
+// Per i modelli esterni due toni soli: sui visi realistici (Mixamo, Meshy) il mezzo tono fa macchie nelle
+// orbite e sulle guance. L'ombra resta marcata, come piace al festeggiato.
 const sfumaturaModelli = (() => {
-  const dati = new Uint8Array([175, 175, 175, 175, 255, 255, 255, 255]);
+  const dati = new Uint8Array([115, 115, 115, 115, 255, 255, 255, 255]);
   const t = new THREE.DataTexture(dati, dati.length, 1, THREE.RedFormat);
   t.minFilter = THREE.NearestFilter;
   t.magFilter = THREE.NearestFilter;
