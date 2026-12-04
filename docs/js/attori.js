@@ -224,6 +224,14 @@ function mappaMorph(n, voce) {
 const v1 = new THREE.Vector3();
 const q1 = new THREE.Quaternion();
 const q2 = new THREE.Quaternion();
+const pPolso = new THREE.Vector3();
+const pIndice = new THREE.Vector3();
+const pMedio = new THREE.Vector3();
+const pMignolo = new THREE.Vector3();
+const SU = new THREE.Vector3(0, 1, 0);
+const UNO = new THREE.Vector3(1, 1, 1);
+const m1 = new THREE.Matrix4();
+const m2 = new THREE.Matrix4();
 
 /**
  * Crea un attore. `opzioni` sono quelle di creaPersonaggio (aspetto e posa): servono
@@ -430,6 +438,19 @@ function attoreModello(nome, modello, opzioni) {
     }
     prese[lato] = presa;
   }
+  // con le dita (Mixamo e simili) l'oggetto sta fra polso e nocche e segue la mano: il suo asse va dal mignolo
+  // all'indice, come un bicchiere stretto nel pugno. Senza dita resta dritto sul polso.
+  const dito = (lato, quale) => {
+    const re = new RegExp(`${lato === "dx" ? "right" : "left"}[._ -]?hand[._ -]?${quale}[._ -]?1$`, "i");
+    let trovato = null;
+    modello.traverse((n) => !trovato && n.isBone && re.test(aParole(nomeVero(n))) && (trovato = n));
+    return trovato;
+  };
+  const nocche = {};
+  for (const lato of ["dx", "sx"]) {
+    const d = { indice: dito(lato, "index"), medio: dito(lato, "middle"), mignolo: dito(lato, "pinky") };
+    if (ossa[lato] && d.indice && d.medio && d.mignolo) nocche[lato] = d;
+  }
   // l'osso della mano sta al polso: `presa: { dx: [x, y, z] }` (metri, assi del personaggio) sposta l'oggetto nel palmo
   const scarto = { dx: new THREE.Vector3(), sx: new THREE.Vector3() };
   for (const lato of ["dx", "sx"]) if (voce.presa && voce.presa[lato]) scarto[lato].fromArray(voce.presa[lato]);
@@ -536,11 +557,25 @@ function attoreModello(nome, modello, opzioni) {
     aggiorna(dt) {
       // con "riduci movimento" l'attesa resta ferma; le azioni del copione no
       if (mixer && !(ridotto() && inCorso && inCorso === azioniClip.fermo)) mixer.update(dt);
-      // gli oggetti in mano restano dritti e a grandezza vera, qualunque sia l'osso
+      // gli oggetti in mano restano a grandezza vera, qualunque sia l'osso
       radice.getWorldQuaternion(q2);
       for (const lato of ["dx", "sx"]) {
         const osso = ossa[lato];
         if (!osso) continue;
+        const d = nocche[lato];
+        if (d) {
+          // nel pugno: fra il polso e le nocche, più vicino alle nocche; asse dal mignolo all'indice
+          osso.getWorldPosition(pPolso);
+          d.indice.getWorldPosition(pIndice);
+          d.medio.getWorldPosition(pMedio);
+          d.mignolo.getWorldPosition(pMignolo);
+          pPolso.lerp(pMedio, 0.8).add(v1.copy(scarto[lato]).applyQuaternion(q2));
+          q1.setFromUnitVectors(SU, pIndice.sub(pMignolo).normalize());
+          m1.compose(pPolso, q1, UNO);
+          m2.copy(osso.matrixWorld).invert().multiply(m1);
+          m2.decompose(prese[lato].position, prese[lato].quaternion, prese[lato].scale);
+          continue;
+        }
         osso.getWorldQuaternion(q1);
         prese[lato].quaternion.copy(q1.invert()).multiply(q2);
         osso.getWorldScale(v1);
