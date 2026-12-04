@@ -25,9 +25,6 @@ const voceDi = (gruppoNome, nome) => {
   return typeof v === "string" ? { file: v } : v.file ? v : null;
 };
 
-// Per le prove: index.html?senza=signora,calvo salta quei modelli e mostra le versioni disegnate in codice.
-const saltati = new Set((new URLSearchParams(location.search).get("senza") || "").split(",").filter(Boolean));
-
 /** Carica tutti i modelli elencati in modelli.js. Non fallisce mai: chi manca resta disegnato in codice. */
 export function caricaModelli() {
   if (promessa) return promessa;
@@ -35,7 +32,7 @@ export function caricaModelli() {
   for (const g of ["personaggi", "oggetti", "scena"]) {
     for (const nome of Object.keys(MODELLI[g] || {})) {
       const voce = voceDi(g, nome);
-      if (voce && !saltati.has(nome)) lista.push([`${g}/${nome}`, voce, g]);
+      if (voce) lista.push([`${g}/${nome}`, voce, g]);
     }
   }
   if (!lista.length) return (promessa = Promise.resolve(caricati));

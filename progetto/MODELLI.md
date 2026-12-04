@@ -64,7 +64,7 @@ La sostituzione è stata provata con un modello con scheletro, clip e morph (il 
 | `oggetti` in mano | `spritz`, `calice`, `bottiglia`, `vassoio`, `pinze`, `telefono`, `giornale` |
 | `oggetti` dell'infiltrato | `pistola`, `coperchio`, `mano` (vedi "Chi fa che cosa") |
 | `oggetti` arredo | `tavolo`, `vaso`, `griglia`, `tavoloTorta`, `sedia`, `cipresso`, `palloncino3`, `palloncino0` |
-| `scena` | `ambiente` (tutta la scenografia in un file solo), `locale` (solo l'edificio) |
+| `scena` | `ambiente` (tutta la scenografia in un file solo) |
 
 ## Opzioni di una voce
 
@@ -76,7 +76,7 @@ La sostituzione è stata provata con un modello con scheletro, clip e morph (il 
 | `giraY` | Radianti, se il modello non guarda verso +Z (mezzo giro = 3.1416). Nel provino lo stesso valore si scrive in gradi |
 | `alzaY` | Metri: positivo lo alza, negativo lo abbassa |
 | `stile` | `"toon"` (predefinito): i materiali diventano a toni netti come il resto. `"originale"`: restano quelli del file |
-| `contorno` | `true`/`false`: bordo d'inchiostro. Predefinito: sì per personaggi e oggetti, no per `ambiente` e `locale` |
+| `contorno` | `true`/`false`: bordo d'inchiostro. Predefinito: sì per personaggi e oggetti, no per `ambiente` |
 | `clip` | Nomi delle animazioni del file per ogni azione (vedi sotto) |
 | `ossa` | Nomi delle ossa: `testa`, `manoDx`, `manoSx` |
 | `morph` | Nomi dei morph target per le espressioni. Un nome o un elenco: `{ sorriso: ["Mouth_Smile_L", "Mouth_Smile_R"] }` |
@@ -161,26 +161,6 @@ Bastano questi cinque, sulla mesh del viso e senza normali dei morph: un profilo
 - **Lo scoppio del palloncino "0"**: il pallone sparisce e partono dei frammenti in codice.
 - **Il tappo**: nella bottiglia deve esserci un nodo a parte con `tappo` (o `cork`) nel nome: è quello che parte. Se non c'è, il gioco ne aggiunge uno suo.
 - **Posizioni e copione**: dove stanno i personaggi, da dove guarda il tiratore e la sequenza dopo lo sparo sono in `docs/js/mondo.js` e `docs/js/scene/mira.js`.
-
-## Solo l'edificio (`scena.locale`)
-
-Il file prende il posto del locale e della tenda a righe. Tavoli, vasi, griglia, festoni, palloncini, invitati e sfondo restano quelli del gioco. Unità in metri; la facciata guarda +Z.
-
-Dove si tiene la festa lo decidono dei **nodi vuoti** dentro il file, riconosciuti dal nome:
-
-| Nodo | A cosa serve |
-|---|---|
-| `terrazza` | Il centro di una terrazza in alto, libera e a cielo aperto, di almeno 7,5 × 6,7 m (7,5 lungo la facciata). Se c'è, **la festa si tiene lì sopra**: l'edificio viene spostato e abbassato finché quel punto è a quota zero sotto la festa, e gli invitati si dispongono più raccolti (tabella `DISPOSIZIONI.sopra` in `docs/js/mondo.js`). Il prato scende di conseguenza |
-| `balcone` | Dove sta in piedi l'uomo col giornale |
-| `porta` | Il punto verso cui se ne va il festeggiato dopo lo sparo |
-
-Senza il nodo `terrazza` la festa resta a terra, sulla terrazza del gioco davanti all'edificio: in quel caso l'origine del file va a terra al centro della facciata (il gioco la mette in x = 2, z = −6), tutto l'edificio deve stare dietro, e le piastrelle si fermano alla facciata.
-
-Con la festa in alto, davanti alla terrazza (verso +Z) ci può essere solo un parapetto basso o di vetro: il tiratore guarda da lì. Il cameriere cammina in un rettangolo di 6,8 × 5,85 m attorno al centro; cuoco e griglia stanno 6 m a sinistra del centro, l'uomo col giornale dove dice `balcone`.
-
-Se il file non arriva in tempo, il gioco disegna il locale in codice con la festa a terra: non serve altro.
-
-L'edificio in uso è `galleria.glb` (crediti in `docs/modelli/CREDITI.md`). È stato preparato dal file scaricato girandolo, ricentrandolo, alleggerendo le texture (da 6 MB a 0,7 MB) e aggiungendo i tre nodi.
 
 ## Scenografia intera (`scena.ambiente`)
 

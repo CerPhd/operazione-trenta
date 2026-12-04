@@ -44,14 +44,13 @@ export async function creaIstantanee(CONFIG) {
   m.scena.updateMatrixWorld(true);
   const camTetto = new THREE.PerspectiveCamera(7.5, 1, 1, 400);
   camTetto.position.copy(m.occhioTetto);
-  const lui3d = m.bersaglio.radice.position;
-  camTetto.lookAt(lui3d.x - 0.3, 1.45, lui3d.z - 0.2);
+  camTetto.lookAt(4.9, 1.45, -3.2);
   const tetto = scatta(m.scena, camTetto, 320, 200);
 
   m.frondeTetto.visible = false;
   const camCameriere = new THREE.PerspectiveCamera(46, 1, 0.1, 400);
   camCameriere.position.copy(m.occhioCameriere);
-  camCameriere.lookAt(lui3d.x - 1.0, 1.2, lui3d.z - 0.2);
+  camCameriere.lookAt(4.2, 1.2, -3.2);
   camCameriere.add(vassoioInMano());
   m.scena.add(camCameriere);
   const cameriere = scatta(m.scena, camCameriere, 320, 200);

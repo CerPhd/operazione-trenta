@@ -19,6 +19,7 @@ const MODI = {
     velocita: 0.085, // radianti al secondo con la leva a fondo
     yaw: [-0.235, 0.2],
     pitch: [-0.232, -0.105],
+    inizio: [-8.2, 1.45, -2.5], // parte dal cuoco, lontano dal bersaglio
     ondeggio: 0.0011,
     testo: "Tetto di fronte, 55 metri. Trova il bersaglio: coppola e gilet.",
   },
@@ -30,6 +31,7 @@ const MODI = {
     giro: 1.7, // radianti al secondo girandosi
     yaw: null, // ci si gira liberamente
     pitch: [-0.32, 0.32],
+    inizio: [-4.4, 1.4, -2.3],
     ondeggio: 0.006,
     testo: "Sei dentro. Nessuno guarda i camerieri. Avvicinati al bersaglio, poi prendi la pistola.",
   },
@@ -129,7 +131,7 @@ export function monta(palco, { CONFIG, vai, dati }) {
     const d = new THREE.Vector3().copy(p).sub(occhio);
     return { yaw: Math.atan2(d.x, -d.z), pitch: Math.atan2(d.y, Math.hypot(d.x, d.z)) };
   };
-  const partenza = angoli(new THREE.Vector3(...mondo.inizio[modo]));
+  const partenza = angoli(new THREE.Vector3(...M.inizio));
   const st = {
     fase: "mira", // "mira" | "regia" | "fine"
     yaw: partenza.yaw,
@@ -546,7 +548,7 @@ export function monta(palco, { CONFIG, vai, dati }) {
     bersaglio.fai("schiva");
 
     const verso = (x, z) => Math.atan2(x - bersaglio.radice.position.x, z - bersaglio.radice.position.z);
-    const porta = mondo.porta;
+    const porta = { x: 2.0, z: -6.4 };
     const tl = s.tl();
     tl.call(() => scoppia(mondo.palloncini.zero), null, 0.05)
       .call(

@@ -23,47 +23,9 @@ const C = {
   viola: "#5b3fa6",
 };
 
-/*
- * Dove sta ogni cosa. "terra" è la festa sulla terrazza davanti al locale. "sopra" è la stessa festa, più
- * raccolta, su una terrazza in alto di un edificio esterno (modelli.js > scena.locale, con un nodo "terrazza"):
- * l'edificio viene spostato finché quella terrazza è qui, a quota zero, col centro in CENTRO_SOPRA.
- * Tavoli: [x, z, raggio]. Vasi: [x, z, altezza]. Cipressi: [x, z, altezza]. Griglia e sedia: [x, z, giro].
- * Personaggi: [x, z, giro]. Festoni: da un punto [x, y, z] alla cima del palo.
- */
-const CENTRO_SOPRA = [1.5, -1.5];
-const DISPOSIZIONI = {
-  terra: {
-    tavoli: [[-4.9, -3.9, 0.5], [-2.2, -3.4, 0.45], [0.9, -3.7, 0.5], [3.0, -0.2, 0.42], [-5.6, -0.3, 0.45]],
-    vasi: [[-7.6, -5.5, 1.2], [-0.9, -5.5, 0.9], [4.9, -5.5, 0.9], [11.4, -5.4, 1.3], [8.9, -0.9, 0.8], [-10.6, 0.5, 1]],
-    cipressi: [[-9.6, -8.5, 6.5], [-11, -6.6, 5], [13.2, -9, 7], [14.8, -7, 5.4]],
-    griglia: [-9.2, -3.0, 0.5],
-    torta: [6.5, -3.5],
-    sedia: [8.3, -2.3, -0.8],
-    festoni: [[-7.5, 3.6, -5.9], [11, 3.5, -0.5]],
-    palloncini: { tre: [4.72, 1.86, -3.85], zero: [5.47, 1.6, -3.6] },
-    cast: { bersaglio: [5.2, -3.0, -0.55], cuoco: [-8.2, -2.5, -2.2], signora: [-4.4, -2.3, 0.75], calvo: [-3.3, -1.9, -0.9], cameriere: [-0.7, -1.5, 0.25], ragazzo: [2.3, -1.0, 1.15], nonna: [8.3, -2.3, -0.8], borsalino: [2, -5.6, 0] },
-    occhioCameriere: [0.6, 1.62, 2.6],
-    recinto: { x: [-11, 13.8], z: [-5.2, 5.0] },
-  },
-  // la terrazza in alto è 7,5 × 6,7 m: da x -2,25 a 5,25 e da z -4,85 a 1,85. Cuoco e griglia stanno sul ballatoio a sinistra.
-  sopra: {
-    tavoli: [[-1.1, -3.0, 0.45], [0.2, 0.5, 0.42]],
-    vasi: [[4.9, 1.5, 0.9], [4.9, -4.45, 1.2]],
-    cipressi: [[-15.5, -6, 6.5], [-17, -2, 5], [15.8, -5, 7], [17.2, -1, 5.4]],
-    griglia: [-4.3, -4.05, 0.2],
-    torta: [3.6, -3.8],
-    sedia: [4.55, -2.3, -1.0],
-    festoni: [[4.9, 3.0, -4.7], [-1.95, 3.5, 1.5]],
-    palloncini: { tre: [1.82, 1.86, -4.15], zero: [2.57, 1.6, -3.9] },
-    cast: { bersaglio: [2.3, -3.3, -0.55], cuoco: [-3.3, -3.55, -2.2], signora: [-1.5, -1.8, 0.75], calvo: [-0.4, -1.4, -0.9], cameriere: [1.1, -1.5, 0.25], ragazzo: [4.35, -0.8, -0.5], nonna: [4.55, -2.3, -1.0], borsalino: [-8.5, -4.5, 0] },
-    occhioCameriere: [3.9, 1.62, 1.1],
-    recinto: { x: [-1.9, 4.9], z: [-4.4, 1.45] },
-  },
-};
-
 /* ---------- Texture ---------- */
 
-function texPiastrelle(profonda = 13) {
+function texPiastrelle() {
   return tela(
     128,
     128,
@@ -74,7 +36,7 @@ function texPiastrelle(profonda = 13) {
       c.lineWidth = 3;
       c.strokeRect(0, 0, W, H);
     },
-    { ripeti: [26, Math.round((profonda * 18) / 13)] },
+    { ripeti: [26, 18] },
   );
 }
 
@@ -167,8 +129,12 @@ function palloncino(cifra, colore, x, y, z, xFilo, zFilo) {
   return g;
 }
 
-/** Il locale disegnato in codice, con la tenda a righe e i suoi pali. */
-function localeInCodice(scena) {
+function ambiente(scena) {
+  // terra
+  scena.add(pezzo(geo.piano(1, 1), toon(C.prato), { p: [0, -0.03, -10], r: [-PI / 2, 0, 0], s: [220, 160, 1] }, false));
+  scena.add(pezzo(geo.piano(1, 1), toon("#ffffff", { map: texPiastrelle() }), { p: [1.5, 0, -1], r: [-PI / 2, 0, 0], s: [26, 13, 1] }, false));
+  scena.add(pezzo(geo.scatola(26.2, 0.12, 0.3), toon(ombra(C.pietra, 0.2)), { p: [1.5, -0.02, 5.5] }));
+
   // il locale
   const casa = gruppo({ p: [2, 0, -9] });
   casa.add(pezzo(geo.scatola(20, 8.5, 6), toon(C.muro), { p: [0, 4.25, 0] }));
@@ -203,46 +169,26 @@ function localeInCodice(scena) {
   tenda.add(pezzo(geo.scatola(11, 0.34, 0.05), toon("#ffffff", { map: texRighe(C.rosso, "#fbf7ee", 11) }), { p: [0, -0.18, 1.45] }));
   scena.add(tenda);
   for (const x of [-3.4, 7.4]) scena.add(pezzo(geo.cilindro(0.04, 0.04, 2.95, 8), toon(C.ferro), { p: [x, 1.47, -3.35] }, false));
-}
-
-function ambiente(scena, D, locale, giu) {
-  const sopra = giu > 0;
-  // quello che sta per terra: con la festa in alto scende di quanto è alta la terrazza
-  const terra = gruppo({ p: [0, -giu, 0] });
-  scena.add(terra);
-  // terra
-  terra.add(pezzo(geo.piano(1, 1), toon(C.prato), { p: [0, -0.03, -10], r: [-PI / 2, 0, 0], s: [220, 160, 1] }, false));
-  if (!sopra) {
-    // con un edificio esterno le piastrelle si fermano alla sua facciata
-    const fondo = locale ? -6 : -7.5;
-    scena.add(pezzo(geo.piano(1, 1), toon("#ffffff", { map: texPiastrelle(5.5 - fondo) }), { p: [1.5, 0, (5.5 + fondo) / 2], r: [-PI / 2, 0, 0], s: [26, 5.5 - fondo, 1] }, false));
-    scena.add(pezzo(geo.scatola(26.2, 0.12, 0.3), toon(ombra(C.pietra, 0.2)), { p: [1.5, -0.02, 5.5] }));
-  }
-
-  // il locale in codice, se non c'è un edificio esterno
-  if (!locale) localeInCodice(scena);
 
   // festoni
   const colori = [C.rosso, C.giallo, C.viola, C.persiane, "#ffffff"];
-  const a = new THREE.Vector3(...D.festoni[0]);
-  if (locale && !sopra) a.x = -5.7; // lo spigolo dell'edificio esterno
-  const b = new THREE.Vector3(...D.festoni[1]);
+  const a = new THREE.Vector3(-7.5, 3.6, -5.9);
+  const b = new THREE.Vector3(11, 3.5, -0.5);
   for (let i = 1; i < 22; i++) {
     const t = i / 22;
     const p = a.clone().lerp(b, t);
     p.y -= Math.sin(t * PI) * 0.75;
     scena.add(pezzo(geo.cono(0.13, 0.26, 3), toon(colori[i % colori.length], { side: THREE.DoubleSide }), { p: [p.x, p.y, p.z], r: [PI, 0.6, 0], s: [1, 1, 0.12] }, false));
   }
-  scena.add(pezzo(geo.cilindro(0.05, 0.06, 3.6, 8), toon(C.ferro), { p: [b.x, 1.8, b.z] }, false));
+  scena.add(pezzo(geo.cilindro(0.05, 0.06, 3.6, 8), toon(C.ferro), { p: [11, 1.8, -0.5] }, false));
 
   // tavoli, piante
-  for (const [x, z, r] of D.tavoli) scena.add(tavolo(x, z, r));
-  for (const [x, z, alto] of D.vasi) scena.add(vaso(x, z, alto));
+  scena.add(tavolo(-4.9, -3.9), tavolo(-2.2, -3.4, 0.45), tavolo(0.9, -3.7), tavolo(3.0, -0.2, 0.42), tavolo(-5.6, -0.3, 0.45));
+  scena.add(vaso(-7.6, -5.5, 1.2), vaso(-0.9, -5.5, 0.9), vaso(4.9, -5.5, 0.9), vaso(11.4, -5.4, 1.3), vaso(8.9, -0.9, 0.8), vaso(-10.6, 0.5, 1));
 
   // griglia con il fumo
-  const [gx, gz, gGiro] = D.griglia;
-  const griglia = arredo("griglia", { p: [gx, 0, gz], r: [0, gGiro, 0] }, () => {
-  const griglia = gruppo({ p: [gx, 0, gz], r: [0, gGiro, 0] });
+  const griglia = arredo("griglia", { p: [-9.2, 0, -3.0], r: [0, 0.5, 0] }, () => {
+  const griglia = gruppo({ p: [-9.2, 0, -3.0], r: [0, 0.5, 0] });
   griglia.add(pezzo(geo.scatola(1.3, 0.34, 0.7), toon("#3a3d45"), { p: [0, 0.86, 0] }));
   griglia.add(pezzo(geo.scatola(1.2, 0.03, 0.6), toon("#e8642a"), { p: [0, 1.04, 0] }, false));
   for (const [x, z] of [[-0.55, -0.28], [0.55, -0.28], [-0.55, 0.28], [0.55, 0.28]]) griglia.add(pezzo(geo.cilindro(0.03, 0.03, 0.7, 6), toon("#3a3d45"), { p: [x, 0.35, z] }, false));
@@ -252,15 +198,15 @@ function ambiente(scena, D, locale, giu) {
   scena.add(griglia);
   const fumo = [];
   for (let i = 0; i < 5; i++) {
-    const m = pezzo(geo.sfera(10), piatto("#f4f1ea", { transparent: true, opacity: 0.7, depthWrite: false }), { p: [gx, 1.3, gz], s: 0.2 }, false);
+    const m = pezzo(geo.sfera(10), piatto("#f4f1ea", { transparent: true, opacity: 0.7, depthWrite: false }), { p: [-9.2, 1.3, -3.0], s: 0.2 }, false);
     m.userData.fase = i / 5;
     fumo.push(m);
     scena.add(m);
   }
 
   // tavolo della torta
-  const torta = arredo("tavoloTorta", { p: [D.torta[0], 0, D.torta[1]] }, () => {
-  const torta = gruppo({ p: [D.torta[0], 0, D.torta[1]] });
+  const torta = arredo("tavoloTorta", { p: [6.5, 0, -3.5] }, () => {
+  const torta = gruppo({ p: [6.5, 0, -3.5] });
   torta.add(pezzo(geo.scatola(1.5, 0.76, 0.8), toon(C.tovaglia), { p: [0, 0.38, 0] }));
   torta.add(pezzo(geo.cilindro(0.26, 0.26, 0.17, 20), toon("#fbf1dc"), { p: [0, 0.85, 0] }));
   torta.add(pezzo(geo.cilindro(0.17, 0.17, 0.14, 20), toon("#f3a9b6"), { p: [0, 1.0, 0] }));
@@ -277,9 +223,8 @@ function ambiente(scena, D, locale, giu) {
   scena.add(torta);
 
   // sedia della nonna
-  const [sx, sz, sGiro] = D.sedia;
-  const sedia = arredo("sedia", { p: [sx, 0, sz], r: [0, sGiro, 0] }, () => {
-  const sedia = gruppo({ p: [sx, 0, sz], r: [0, sGiro, 0] });
+  const sedia = arredo("sedia", { p: [8.3, 0, -2.3], r: [0, -0.8, 0] }, () => {
+  const sedia = gruppo({ p: [8.3, 0, -2.3], r: [0, -0.8, 0] });
   sedia.add(pezzo(geo.scatola(0.5, 0.06, 0.5), toon("#8a5a2e"), { p: [0, 0.46, 0] }));
   sedia.add(pezzo(geo.scatola(0.5, 0.6, 0.06), toon("#8a5a2e"), { p: [0, 0.78, -0.24] }));
   for (const [x, z] of [[-0.21, -0.21], [0.21, -0.21], [-0.21, 0.21], [0.21, 0.21]]) sedia.add(pezzo(geo.scatola(0.05, 0.46, 0.05), toon("#8a5a2e"), { p: [x, 0.23, z] }, false));
@@ -288,8 +233,8 @@ function ambiente(scena, D, locale, giu) {
   scena.add(sedia);
 
   // lontano: cipressi, colline, campanile, nuvole
-  for (const [x, z, h] of D.cipressi) {
-    terra.add(arredo("cipresso", { p: [x, 0, z], s: h / 6 }, () => pezzo(geo.cono(0.85, h, 10), toon("#245c3d"), { p: [x, h / 2, z] })));
+  for (const [x, z, h] of [[-9.6, -8.5, 6.5], [-11, -6.6, 5], [13.2, -9, 7], [14.8, -7, 5.4]]) {
+    scena.add(arredo("cipresso", { p: [x, 0, z], s: h / 6 }, () => pezzo(geo.cono(0.85, h, 10), toon("#245c3d"), { p: [x, h / 2, z] })));
   }
   const colline = [
     [-38, -90, 70, 17, "#7fae6a"],
@@ -297,12 +242,12 @@ function ambiente(scena, D, locale, giu) {
     [80, -80, 60, 13, "#74a362"],
     [-90, -70, 60, 12, "#74a362"],
   ];
-  for (const [x, z, r, h, col] of colline) terra.add(pezzo(geo.sfera(20), toon(col), { p: [x, -3, z], s: [r, h, r * 0.5] }, false));
+  for (const [x, z, r, h, col] of colline) scena.add(pezzo(geo.sfera(20), toon(col), { p: [x, -3, z], s: [r, h, r * 0.5] }, false));
   const campanile = gruppo({ p: [-15, 0, -42] });
   campanile.add(pezzo(geo.scatola(2.6, 13, 2.6), toon("#f1dcb4"), { p: [0, 6.5, 0] }));
   campanile.add(pezzo(geo.scatola(1.0, 1.7, 0.2), toon("#3d2b1c"), { p: [0, 11, 1.25] }, false));
   campanile.add(pezzo(geo.cono(2.2, 3, 4), toon(C.tetto), { p: [0, 14.5, 0], r: [0, PI / 4, 0] }));
-  terra.add(campanile);
+  scena.add(campanile);
   for (const [x, y, z, s] of [[-30, 26, -95, 9], [22, 30, -100, 12], [60, 24, -90, 8]]) {
     scena.add(pezzo(geo.sfera(12), piatto("#ffffff"), { p: [x, y, z], s: [s, s * 0.28, s * 0.5] }, false));
     scena.add(pezzo(geo.sfera(12), piatto("#ffffff"), { p: [x + s * 0.6, y - s * 0.06, z], s: [s * 0.7, s * 0.2, s * 0.4] }, false));
@@ -336,7 +281,7 @@ function fronde(scena, occhio) {
 
 /* ---------- Il cast ---------- */
 
-function cast(CONFIG, D) {
+function cast(CONFIG) {
   // P(nome, x, z, giro, aspetto, [mano, oggetto], movimenti in attesa)
   const P = (nome, x, z, ry, opzioni, tiene, ciclo) => {
     const a = creaAttore(nome, opzioni, ciclo);
@@ -348,7 +293,9 @@ function cast(CONFIG, D) {
   return {
     bersaglio: P(
       "bersaglio",
-      ...D.cast.bersaglio,
+      5.2,
+      -3.0,
+      -0.55,
       opzioniBersaglio(CONFIG.bersaglio.aspetto, {
         espressione: "sorriso",
         posa: { sx: { s: [-0.35, 0, 0.12], g: -1.5 } },
@@ -361,7 +308,9 @@ function cast(CONFIG, D) {
     ),
     cuoco: P(
       "cuoco",
-      ...D.cast.cuoco,
+      -8.2,
+      -2.5,
+      -2.2,
       {
         pelle: "#d99a6c",
         capelli: { stile: "corti", colore: "#5a3a22" },
@@ -378,7 +327,9 @@ function cast(CONFIG, D) {
     ),
     signora: P(
       "signora",
-      ...D.cast.signora,
+      -4.4,
+      -2.3,
+      0.75,
       {
         pelle: "#f0c4a0",
         capelli: { stile: "lunghi", colore: "#7a3b1e" },
@@ -400,7 +351,7 @@ function cast(CONFIG, D) {
     ),
     calvo: P(
       "calvo",
-      ...D.cast.calvo, {
+      -3.3, -1.9, -0.9, {
       pelle: "#e2a77c",
       capelli: { stile: "calvo", colore: "#9a9aa2" },
       occhiali: true,
@@ -416,7 +367,9 @@ function cast(CONFIG, D) {
     }),
     cameriere: P(
       "cameriere",
-      ...D.cast.cameriere,
+      -0.7,
+      -1.5,
+      0.25,
       {
         pelle: "#c98d62",
         capelli: { stile: "corti", colore: "#1c1c1c" },
@@ -433,7 +386,9 @@ function cast(CONFIG, D) {
     ),
     ragazzo: P(
       "ragazzo",
-      ...D.cast.ragazzo,
+      2.3,
+      -1.0,
+      1.15,
       {
         pelle: "#eab896",
         capelli: { stile: "corti", colore: "#6b4a2a" },
@@ -451,7 +406,7 @@ function cast(CONFIG, D) {
     ),
     nonna: P(
       "nonna",
-      ...D.cast.nonna, {
+      8.3, -2.3, -0.8, {
       pelle: "#eec3a6",
       capelli: { stile: "raccolti", colore: "#cfcbd6" },
       occhiali: true,
@@ -466,7 +421,7 @@ function cast(CONFIG, D) {
     }, null, (p, su) => su(p.testa.rotation, { x: 0.16 }, 1.6)),
     borsalino: P(
       "borsalino",
-      ...D.cast.borsalino, {
+      2, -5.6, 0, {
         pelle: "#d9a078",
         capelli: { stile: "corti", colore: "#3b2a1c" },
         barba: "baffi",
@@ -506,41 +461,11 @@ export function creaMondo(CONFIG) {
   // scenografia: un file unico se c'è (modelli.js > scena.ambiente), altrimenti quella in codice
   const ambienteEsterno = modelloStatico("ambiente", "scena");
   if (ambienteEsterno) scena.add(ambienteEsterno);
+  const { fumo } = ambienteEsterno ? { fumo: [] } : ambiente(scena);
 
-  // un edificio esterno al posto del locale (modelli.js > scena.locale). I suoi nodi vuoti fanno da segnaposto:
-  // "terrazza" porta la festa lì sopra, "balcone" è il posto dell'uomo col giornale, "porta" è da dove se ne va il festeggiato
-  const locale = ambienteEsterno ? null : modelloStatico("locale", "scena");
-  const segno = (nome) => {
-    let trovato = null;
-    locale.traverse((n) => !trovato && n.name.toLowerCase() === nome && (trovato = n));
-    return trovato && trovato.getWorldPosition(new THREE.Vector3());
-  };
-  let giu = 0;
-  if (locale) {
-    const sede = gruppo({ p: [2, 0, -6] }, locale);
-    scena.add(sede);
-    scena.updateMatrixWorld(true);
-    const terrazza = segno("terrazza");
-    if (terrazza) {
-      // l'edificio si sposta e scende finché la sua terrazza è sotto la festa, a quota zero
-      sede.position.set(2 + CENTRO_SOPRA[0] - terrazza.x, -terrazza.y, -6 + CENTRO_SOPRA[1] - terrazza.z);
-      giu = terrazza.y;
-      scena.updateMatrixWorld(true);
-    }
-  }
-  const D = DISPOSIZIONI[giu > 0 ? "sopra" : "terra"];
-  const { fumo } = ambienteEsterno ? { fumo: [] } : ambiente(scena, D, locale, giu);
-
-  const tutti = cast(CONFIG, D);
-  // l'uomo col borsalino sta sul balcone e il festeggiato, dopo lo sparo, se ne va da una porta:
-  // in un edificio esterno i due posti sono segnati da nodi vuoti chiamati "balcone" e "porta"
-  const porta = { x: 2.0, z: -6.4 };
-  if (locale) {
-    const balcone = segno("balcone");
-    if (balcone) tutti.borsalino.radice.position.copy(balcone);
-    const soglia = segno("porta");
-    if (soglia) Object.assign(porta, { x: soglia.x, z: soglia.z });
-  } else tutti.borsalino.radice.position.y = 4.08;
+  const tutti = cast(CONFIG);
+  // l'uomo col borsalino sta sul balcone
+  tutti.borsalino.radice.position.y = 4.08;
   const giornale = oggetto("giornale", oggetti.giornale);
   giornale.position.set(-0.19, -0.02, 0.04);
   tutti.borsalino.impugna("sx", giornale);
@@ -560,13 +485,12 @@ export function creaMondo(CONFIG) {
     .map(([nome, attore]) => ({ nome, attore, etichetta: ETICHETTE[nome] || "Civile" }));
 
   // palloncini dietro il festeggiato: lo "0" è quello che scoppia
-  const [tx, tz] = D.torta;
-  const tre = palloncino("3", C.giallo, ...D.palloncini.tre, tx - 0.5, tz);
-  const zero = palloncino("0", C.rosso, ...D.palloncini.zero, tx - 0.4, tz + 0.1);
+  const tre = palloncino("3", C.giallo, 4.72, 1.86, -3.85, 6.0, -3.5);
+  const zero = palloncino("0", C.rosso, 5.47, 1.6, -3.6, 6.1, -3.4);
   scena.add(tre, zero);
 
   const occhioTetto = new THREE.Vector3(2, 13, 52);
-  const occhioCameriere = new THREE.Vector3(...D.occhioCameriere);
+  const occhioCameriere = new THREE.Vector3(0.6, 1.62, 2.6);
   const frondeTetto = fronde(scena, occhioTetto);
 
   /* Piccoli movimenti in ciclo. Con "riduci movimento" restano fermi. */
@@ -591,7 +515,7 @@ export function creaMondo(CONFIG) {
     for (const a of Object.values(tutti)) a.aggiorna(dt);
     for (const m of fumo) {
       const f = (tempo * 0.22 + m.userData.fase) % 1;
-      m.position.set(D.griglia[0] + Math.sin(f * 5 + m.userData.fase * 9) * 0.25, 1.25 + f * 2.6, D.griglia[1]);
+      m.position.set(-9.2 + Math.sin(f * 5 + m.userData.fase * 9) * 0.25, 1.25 + f * 2.6, -3.0);
       m.scale.setScalar(0.14 + f * 0.34);
       m.material.opacity = 0.7 * (1 - f);
     }
@@ -599,20 +523,15 @@ export function creaMondo(CONFIG) {
 
   // Dove non si passa camminando: [x, z, raggio]. E i bordi della terrazza.
   const ostacoli = [
-    ...D.tavoli.map(([x, z, r]) => [x, z, r + 0.05]),
-    ...D.vasi.map(([x, z]) => [x, z, 0.3]),
-    [D.griglia[0], D.griglia[1], 0.9],
-    [tx - 0.5, tz, 0.55], [tx + 0.5, tz, 0.55], [tx + 0.2, tz + 0.65, 0.3], // tavolo della torta, regalo
-    [D.festoni[1][0], D.festoni[1][2], 0.15], // palo dei festoni
+    [-4.9, -3.9, 0.55], [-2.2, -3.4, 0.5], [0.9, -3.7, 0.55], [3.0, -0.2, 0.47], [-5.6, -0.3, 0.5], // tavoli
+    [-7.6, -5.5, 0.3], [-0.9, -5.5, 0.3], [4.9, -5.5, 0.3], [11.4, -5.4, 0.3], [8.9, -0.9, 0.3], [-10.6, 0.5, 0.3], // vasi
+    [-9.2, -3.0, 0.9], [6.0, -3.5, 0.55], [7.0, -3.5, 0.55], [6.7, -2.85, 0.3], // griglia, tavolo della torta, regalo
+    [11, -0.5, 0.15], [-3.4, -3.35, 0.1], [7.4, -3.35, 0.1], // pali
   ];
-  if (!locale) ostacoli.push([-3.4, -3.35, 0.1], [7.4, -3.35, 0.1]); // pali della tenda
   for (const [nome, a] of Object.entries(tutti)) {
     if (nome !== "borsalino") ostacoli.push([a.radice.position.x, a.radice.position.z, 0.45]);
   }
-  const recinto = D.recinto;
-  // da dove parte lo sguardo: dal tetto si comincia dal cuoco, lontano dal bersaglio; da cameriere, dalla signora
-  const guarda = (attore, y) => [attore.radice.position.x, y, attore.radice.position.z];
-  const inizio = { tetto: guarda(tutti.cuoco, 1.45), cameriere: guarda(tutti.signora, 1.4) };
+  const recinto = { x: [-11, 13.8], z: [-5.2, 5.0] };
 
   function smonta() {
     fermaCicli();
@@ -625,8 +544,6 @@ export function creaMondo(CONFIG) {
     bersaglio,
     civili,
     palloncini: { tre, zero },
-    porta,
-    inizio,
     occhioTetto,
     occhioCameriere,
     frondeTetto,
