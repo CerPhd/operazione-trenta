@@ -8,7 +8,9 @@
     <link rel="stylesheet" href="../docs/css/style.css">
     <style>
       /* Pagina di lavoro: stessa scrivania e stessa carta del gioco, ma si scorre. */
-      body { overflow: auto; overscroll-behavior: auto; background: var(--scrivania); color: var(--carta); }
+      /* Tre colori presi dal gioco, con un ripiego: se il gioco cambia tavolozza la pagina resta leggibile. */
+      :root { --p-fondo: var(--scrivania, var(--notte, #0c1524)); --p-accento: var(--giallo, var(--oro, #e2bd6a)); --p-verde: var(--persiane, #1f6f5c); }
+      body { overflow: auto; overscroll-behavior: auto; background: var(--p-fondo); color: var(--carta); }
       .testa { padding: 1.4rem 1.2rem 0.4rem; max-width: 84rem; margin: 0 auto; }
       .testa h1 { font-family: var(--titoli); font-weight: 400; font-size: clamp(1.7rem, 5vw, 2.6rem); line-height: 1.05; margin: 0.2rem 0 0.5rem; }
       .guida { max-width: 62ch; opacity: 0.9; }
@@ -44,7 +46,11 @@
       .zona input { position: absolute; opacity: 0; width: 1px; height: 1px; }
       .zona strong { font-family: var(--titoli); font-weight: 400; font-size: 1.15rem; }
       .zona.sopra, body.trascina .zona { background: rgb(242 183 5 / 0.45); }
-      .zona:focus-within { outline: 3px solid var(--giallo); outline-offset: 3px; }
+      .zona:focus-within { outline: 3px solid var(--p-accento); outline-offset: 3px; }
+      .zona--piccola { padding: 0.9rem 1rem; margin-top: 0.9rem; }
+      .zona--piccola strong { font-size: 1rem; }
+      .zona--piccola span { font-size: 0.9rem; }
+      .zona.occupata { opacity: 0.6; pointer-events: none; }
 
       .tela { position: relative; height: 44vh; min-height: 17rem; border-radius: 0.2rem; overflow: hidden; background: #c7d2c0; box-shadow: 0.25rem 0.35rem 0 rgb(0 0 0 / 0.28); touch-action: none; cursor: grab; }
       .tela canvas { display: block; }
@@ -68,8 +74,8 @@
       .avvisi { list-style: none; padding: 0 !important; margin: 0 0 0.6rem !important; display: grid; gap: 0.35rem; }
       .avvisi li { margin: 0; padding: 0.35rem 0.55rem; border-left: 0.35rem solid; background: rgb(0 0 0 / 0.05); }
       .avvisi .errore { border-color: var(--segnale); }
-      .avvisi .attento { border-color: var(--giallo); }
-      .avvisi .bene { border-color: var(--persiane); }
+      .avvisi .attento { border-color: var(--p-accento); }
+      .avvisi .bene { border-color: var(--p-verde); }
       .avvisi .nota { border-color: rgb(0 0 0 / 0.35); }
       .tabella { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
       .tabella th, .tabella td { text-align: left; padding: 0.3rem 0.4rem; border-bottom: 0.06rem solid rgb(0 0 0 / 0.18); vertical-align: middle; }
@@ -78,10 +84,10 @@
       .tabella button { min-height: 2.4rem; }
       .riga { font-family: var(--macchina); background: rgb(0 0 0 / 0.08); padding: 0.6rem 0.7rem; border-radius: 0.2rem; overflow-wrap: anywhere; user-select: all; }
       .azioni { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.8rem; }
-      .risultato { margin-top: 0.7rem !important; padding: 0.5rem 0.65rem; border-left: 0.35rem solid var(--persiane); background: rgb(31 111 92 / 0.12); }
+      .risultato { margin-top: 0.7rem !important; padding: 0.5rem 0.65rem; border-left: 0.35rem solid var(--p-verde); background: rgb(31 111 92 / 0.12); }
       .risultato.male { border-color: var(--segnale); background: rgb(224 40 30 / 0.1); }
       .risultato a { color: inherit; }
-      .in-uso { color: var(--persiane); }
+      .in-uso { color: var(--p-verde); }
     </style>
     <script src="../docs/vendor/gsap.min.js"></script>
   </head>
@@ -177,6 +183,7 @@
           <summary>Che cos'è un file .glb?</summary>
           <p>È il formato in cui si scambiano i modelli 3D sul web: un file solo che contiene la forma, i colori e le texture, lo scheletro e le animazioni. È la versione "tutto in uno" del formato glTF, un po' come un JPEG lo è per le foto.</p>
           <p>Lo esportano Blender, Houdini, i generatori AI e quasi tutti i programmi 3D (<em>File → Esporta → glTF 2.0</em>, formato <em>glTF Binary</em>). Il gioco legge solo questo formato.</p>
+          <p>Se hai un <code>.fbx</code> (per esempio un personaggio animato scaricato da Mixamo) trascinalo lo stesso: lo converte questa pagina, e puoi aggiungergli le animazioni di altri file.</p>
         </details>
 
         <div class="scheda">
@@ -188,12 +195,20 @@
         <div class="scheda">
           <h2>2. Il tuo file</h2>
           <label class="zona" id="zona">
-            <input type="file" id="file" accept=".glb,model/gltf-binary">
+            <input type="file" id="file" accept=".glb,.fbx,model/gltf-binary">
             <strong>Trascina qui il .glb</strong>
-            <span>oppure tocca per sceglierlo</span>
+            <span>oppure tocca per sceglierlo. Va bene anche un .fbx: lo converto io</span>
           </label>
-          <p class="piccolo" id="stato-file" style="margin-top: 0.5rem">Nessun file caricato: nell'anteprima vedi la versione disegnata in codice.</p>
+          <p class="piccolo" id="stato-file" style="margin-top: 0.5rem" role="status">Nessun file caricato: nell'anteprima vedi la versione disegnata in codice.</p>
           <button class="pulsante" type="button" id="scarta" hidden>Scarta questo file</button>
+          <div id="zona-anim" hidden>
+            <label class="zona zona--piccola" id="zona-clip">
+              <input type="file" id="file-clip" accept=".glb,.fbx,model/gltf-binary" multiple>
+              <strong>Aggiungi animazioni da un altro file</strong>
+              <span>.glb o .fbx con lo stesso scheletro, anche più di uno (da Mixamo: i download "Without Skin")</span>
+            </label>
+            <p class="piccolo" id="stato-clip" style="margin-top: 0.5rem" role="status" hidden></p>
+          </div>
         </div>
 
         <div class="scheda" id="foglio-rapporto" hidden>
@@ -273,6 +288,7 @@
       import { creaMondo, pezziInMano } from "../docs/js/mondo.js";
       import { oggetti } from "../docs/js/pupazzo.js";
       import { CONFIG } from "../docs/js/config.js";
+      import { convertiFbx, aggiungiClip, eFbx, eGlb } from "./unisci.js";
 
       const $ = (id) => document.getElementById(id);
       const PI = Math.PI;
@@ -285,12 +301,11 @@
       ];
       const NOTE = {
         bersaglio: "Il festeggiato: è l'unico che recita (schiva, si rialza, cammina, punta la bottiglia). È anche quello che si vede più da vicino.",
+        dama: "La dama del festeggiato: gli sta accanto, col calice in mano. Sta ferma e sussulta allo sparo. Senza modello è quella disegnata, con i colori di config.js.",
         cuoco: "Figurante alla griglia: sta fermo e sussulta allo sparo.",
         signora: "Figurante: sta ferma e sussulta allo sparo.",
         calvo: "Figurante: sta fermo e sussulta allo sparo.",
-        cameriere: "Il cameriere vero della festa (non sei tu): sta fermo col vassoio.",
         ragazzo: "Figurante col telefono: sta fermo e sussulta allo sparo.",
-        nonna: "È seduta: il modello deve essere già seduto. L'altezza qui sotto è quella da seduta (dai piedi alla cima della testa), non quella in piedi.",
         borsalino: "L'uomo sul balcone, visto da lontano.",
         spritz: "In mano al festeggiato e sul tuo vassoio. Origine alla base del bicchiere.",
         bottiglia: "Lo spumante del colpo finale. In piedi, origine alla base. Il tappo deve essere un nodo a parte con \"tappo\" nel nome (va bene anche \"cork\").",
@@ -464,6 +479,8 @@
         testa: null, // intestazione JSON del .glb
         extra: {}, // opzioni scritte a mano in modelli.js che qui non hanno un campo
         clip: {}, // clip scelte a mano per le azioni
+        note: [], // cosa ha fatto la pagina al file: conversione da FBX, clip aggiunte ([tipo, testo])
+        aggiunte: {}, // clip arrivate da un altro file: nome della clip -> nome del file
       };
       let attore = null;
       let giro = 0;
@@ -582,6 +599,7 @@
           $("avviso").textContent = guasto || "Questo pezzo è disegnato dentro la scena: guardalo nel gioco. Carica un file per vederlo qui.";
         }
         if (!tieniVista) inquadra(!dati && codice === scenografia);
+        $("zona-anim").hidden = !(dati && g === "personaggi");
         rapporto(dati, guasto);
         aggiornaSalva(!!dati);
       }
@@ -614,6 +632,7 @@
         const personaggio = stato.gruppo === "personaggi";
         dato(fmtPeso(stato.peso), "peso del file");
         if (guasto) return dici("errore", guasto);
+        for (const [tipo, testo] of stato.note) dici(tipo, testo);
 
         let triangoli = 0;
         let mesh = 0;
@@ -664,7 +683,7 @@
           const clip = attore.clipTrovate;
           if (!pelle) dici("nota", "Modello senza scheletro: va bene lo stesso. Il gioco muove tutto il corpo (lo schiaccia per schivare, lo fa ondeggiare per camminare).");
           else {
-            if (!d.clip.length) dici("attento", "C'è lo scheletro ma nessuna animazione: resterà nella posa del file, di solito a braccia aperte (posa a T).");
+            if (!d.clip.length) dici("attento", "C'è lo scheletro ma nessuna animazione: resterà nella posa del file, di solito a braccia aperte (posa a T). Puoi aggiungerle qui sopra da un altro file (.glb o .fbx con lo stesso scheletro).");
             else if (!clip.fermo) dici("errore", "Manca la clip d'attesa (fermo / idle): senza, il personaggio resta in posa a T. Scegline una nella tabella qui sotto, oppure aggiungila nel programma 3D.");
             if (d.clip.length) {
               const servono = stato.voce === "bersaglio" ? ["schiva", "rialzati", "cammina", "punta"] : ["spavento"];
@@ -689,7 +708,7 @@
               const scelta = document.createElement("select");
               scelta.setAttribute("aria-label", `Clip per ${azione}`);
               const auto = new Option(stato.clip[azione] ? "scegli da solo" : `scelta dal gioco: ${clip[azione] || "nessuna"}`, "");
-              scelta.append(auto, ...d.clip.map((c) => new Option(`${c.nome} (${c.durata.toFixed(1)} s)`, c.nome)));
+              scelta.append(auto, ...d.clip.map((c) => new Option(`${c.nome} (${c.durata.toFixed(1)} s)${stato.aggiunte[c.nome] ? ` · da ${stato.aggiunte[c.nome]}` : ""}`, c.nome)));
               scelta.value = stato.clip[azione] || "";
               scelta.addEventListener("change", () => {
                 stato.clip[azione] = scelta.value;
@@ -746,6 +765,7 @@
         const n = nomeFile();
         if (!nomeValido(n)) return esito("Il nome del file può avere solo lettere senza accenti, numeri, trattini (- e _), niente spazi, e deve finire in .glb minuscolo.", true);
         const opzioni = opzioniScelte();
+        const mandato = stato.fileNuovo ? { peso: stato.fileNuovo.size, testa: stato.testa } : null;
         esito("Salvo…");
         try {
           const risposta = await fetch(`/strumenti/api/salva?voce=${encodeURIComponent(stato.voce)}&file=${encodeURIComponent(n)}`, {
@@ -761,11 +781,42 @@
           stato.url = cartella + n;
           elenco();
           $("stato-file").textContent = `In uso nel gioco: docs/modelli/${n}`;
-          esito(`Fatto: <strong>docs/modelli/${n}</strong> è nel progetto e il gioco lo usa per «${stato.voce}». Guardalo: <a href="../docs/?scena=cameriere">da cameriere</a>, <a href="../docs/?scena=tetto">dal tetto</a>, <a href="../docs/">dall'inizio</a>. Per ora è solo su questo computer: gli invitati lo vedono dopo l'invio su GitHub.`, false, true);
+          // si rilegge quello che è stato scritto: deve avere le stesse clip e le stesse ossa di quello mandato
+          const riletto = mandato ? await rileggi(stato.url, mandato) : null;
+          if (riletto && !riletto.ok) return esito(`Ho scritto docs/modelli/${n}, ma riletto dal progetto non corrisponde: ${riletto.testo} Riprova a salvare.`, true);
+          esito(`Fatto: <strong>docs/modelli/${n}</strong> è nel progetto e il gioco lo usa per «${stato.voce}». ${riletto ? `${riletto.testo} ` : ""}Guardalo: <a href="../docs/?scena=cameriere">da cameriere</a>, <a href="../docs/?scena=tetto">dal tetto</a>, <a href="../docs/">dall'inizio</a>. Per ora è solo su questo computer: gli invitati lo vedono dopo l'invio su GitHub.`, false, true);
         } catch (e) {
           esito(`Non sono riuscito a salvare (${e.message}).`, true);
         }
       });
+
+      /** Rilegge dal progetto il file appena salvato e lo confronta con quello mandato: peso, clip, ossa. Poi lo mostra. */
+      async function rileggi(url, mandato) {
+        const conta = (t) => ({
+          clip: ((t && t.animations) || []).map((a, i) => a.name || `animation_${i}`),
+          // le ossa una volta sola, anche se più pezzi del modello usano lo stesso scheletro
+          ossa: new Set(((t && t.skins) || []).flatMap((s) => s.joints || [])).size,
+        });
+        try {
+          const buffer = await (await fetch(url, { cache: "no-store" })).arrayBuffer();
+          const scritto = conta(intestazione(buffer));
+          const atteso = conta(mandato.testa);
+          stato.peso = buffer.byteLength;
+          stato.testa = intestazione(buffer);
+          if (buffer.byteLength !== mandato.peso) return { ok: false, testo: `pesa ${fmtPeso(buffer.byteLength)} invece di ${fmtPeso(mandato.peso)}.` };
+          if (scritto.clip.join("|") !== atteso.clip.join("|") || scritto.ossa !== atteso.ossa) return { ok: false, testo: `ha ${scritto.clip.length} clip e ${scritto.ossa} ossa invece di ${atteso.clip.length} e ${atteso.ossa}.` };
+          await mostra({ tieniVista: true });
+          // e nel gioco: le clip che il lettore del gioco ritrova nel file
+          const lette = attore && attore.diagnosi ? attore.diagnosi.clip.length : scritto.clip.length;
+          if (lette !== scritto.clip.length) return { ok: false, testo: `il gioco ci legge ${lette} clip su ${scritto.clip.length}.` };
+          const cose = [fmtPeso(buffer.byteLength)];
+          if (scritto.ossa) cose.push(`${scritto.ossa} ossa`);
+          if (scritto.clip.length) cose.push(scritto.clip.length === 1 ? `la clip ${scritto.clip[0]}` : `${scritto.clip.length} clip (${scritto.clip.join(", ")})`);
+          return { ok: true, testo: `Riletto dal progetto: ${cose.join(", ")}.` };
+        } catch (e) {
+          return { ok: false, testo: `non riesco a rileggerlo (${e.message}).` };
+        }
+      }
 
       async function togli(g, n) {
         try {
@@ -871,6 +922,7 @@
           potaNomi();
           $("nome-file").value = v ? v.file : `${n}.glb`;
         } else if (v) {
+          dimentica();
           campiPer(g, n, v);
           $("nome-file").value = v.file;
           stato.url = cartella + v.file;
@@ -884,6 +936,7 @@
             stato.testa = null;
           }
         } else {
+          dimentica();
           campiPer(g, n, null);
           $("nome-file").value = `${n}.glb`;
           stato.url = null;
@@ -892,19 +945,42 @@
         mostra();
       }
 
+      /** Le note e le clip aggiunte valgono per il file che si ha in mano: con un altro file si riparte da zero. */
+      function dimentica() {
+        stato.note = [];
+        stato.aggiunte = {};
+        $("stato-clip").hidden = true;
+      }
+
       async function carica(file) {
         if (!file) return;
-        if (!/\.glb$/i.test(file.name)) {
-          $("stato-file").textContent = `"${file.name}" non è un .glb. Dal programma 3D esporta in glTF binario (.glb).`;
+        if (!eGlb(file.name) && !eFbx(file.name)) {
+          $("stato-file").textContent = `"${file.name}" non è un .glb né un .fbx. Dal programma 3D esporta in glTF binario (.glb).`;
           return;
+        }
+        let note = [];
+        let origine = file.name;
+        if (eFbx(file.name)) {
+          // un personaggio .fbx (Mixamo "With Skin"): diventa un .glb qui, prima di tutto il resto
+          $("stato-file").textContent = `Converto ${file.name} in .glb…`;
+          try {
+            const fatto = await convertiFbx(await file.arrayBuffer(), file.name);
+            note = fatto.note;
+            file = new File([fatto.glb], file.name.replace(/\.fbx$/i, ".glb"), { type: "model/gltf-binary" });
+          } catch (e) {
+            $("stato-file").textContent = `Non riesco a convertire ${file.name}: ${e && e.message ? e.message : e}.`;
+            return;
+          }
         }
         if (stato.url && stato.url.startsWith("blob:")) URL.revokeObjectURL(stato.url);
         const buffer = await file.arrayBuffer();
+        dimentica();
+        stato.note = note;
         stato.fileNuovo = file;
         stato.url = URL.createObjectURL(file);
         stato.peso = file.size;
         stato.testa = intestazione(buffer);
-        $("stato-file").textContent = `Caricato: ${file.name} (${fmtPeso(file.size)}). Non è ancora nel gioco.`;
+        $("stato-file").textContent = origine === file.name ? `Caricato: ${file.name} (${fmtPeso(file.size)}). Non è ancora nel gioco.` : `Caricato: ${origine}, convertito in .glb (${fmtPeso(file.size)}). Non è ancora nel gioco.`;
         $("scarta").hidden = false;
         esito("");
         // se il file si chiama come una voce (bersaglio.glb), è quasi certamente quella
@@ -915,7 +991,67 @@
         campiPer(stato.gruppo, stato.voce, scritta);
         potaNomi();
         $("nome-file").value = scritta ? scritta.file : `${stato.voce}.glb`;
-        mostra();
+        return mostra();
+      }
+
+      /**
+       * Aggiunge al personaggio caricato le animazioni di altri file (.glb o .fbx con lo stesso scheletro).
+       * Dopo ogni file il personaggio viene riscritto come un solo .glb con tutte le clip: è quello che si salva.
+       */
+      async function aggiungi(files) {
+        const lista = [...(files || [])];
+        if (!lista.length) return;
+        const dico = (testo) => (($("stato-clip").hidden = false), ($("stato-clip").textContent = testo));
+        if (stato.gruppo !== "personaggi" || !stato.url) return dico("Prima carica il personaggio qui sopra: le animazioni si aggiungono a lui.");
+        $("zona-clip").classList.add("occupata");
+        const righe = [];
+        let entrate = 0;
+        try {
+          for (const f of lista) {
+            if (!eGlb(f.name) && !eFbx(f.name)) {
+              righe.push(`"${f.name}" non è un .glb né un .fbx: saltato.`);
+              continue;
+            }
+            dico([...righe, `Aggiungo le animazioni di ${f.name}…`].join(" "));
+            try {
+              const personaggio = stato.fileNuovo ? await stato.fileNuovo.arrayBuffer() : await (await fetch(stato.url, { cache: "no-store" })).arrayBuffer();
+              const fatto = await aggiungiClip(personaggio, await f.arrayBuffer(), f.name);
+              const nome = stato.fileNuovo ? stato.fileNuovo.name : nomeFile() || `${stato.voce}.glb`;
+              if (stato.url && stato.url.startsWith("blob:")) URL.revokeObjectURL(stato.url);
+              stato.fileNuovo = new File([fatto.glb], nome, { type: "model/gltf-binary" });
+              stato.url = URL.createObjectURL(stato.fileNuovo);
+              stato.peso = stato.fileNuovo.size;
+              stato.testa = intestazione(fatto.glb);
+              for (const c of fatto.clip) stato.aggiunte[c] = f.name;
+              entrate += fatto.clip.length;
+              const quota = fatto.abbinate / fatto.totali;
+              const cosa = fatto.clip.length === 1 ? `la clip "${fatto.clip[0]}"` : `${fatto.clip.length} clip (${fatto.clip.join(", ")})`;
+              righe.push(`Da ${f.name}: ${cosa}, ${fatto.abbinate} tracce su ${fatto.totali} hanno trovato il loro osso.`);
+              stato.note.push([quota < 0.7 ? "attento" : "bene", `Aggiunta ${cosa} da ${f.name}: ${fatto.abbinate} tracce su ${fatto.totali} abbinate alle ossa del personaggio.` + (quota < 0.7 ? " Sono poche: gli scheletri si somigliano solo in parte, guarda bene il movimento prima di salvare." : "") + (fatto.scala !== 1 ? ` Le posizioni erano in un'altra unità di misura: le ho moltiplicate per ${+fatto.scala.toPrecision(3)}.` : "")]);
+            } catch (e) {
+              righe.push(`${f.name} non si può aggiungere: ${e && e.message ? e.message : e}.`);
+            }
+          }
+        } finally {
+          $("zona-clip").classList.remove("occupata");
+        }
+        dico(righe.join(" ") + (entrate ? " Assegna le clip alle azioni nella tabella «Animazioni», provale coi pulsanti e poi salva: nel gioco finisce un solo .glb con tutto dentro." : ""));
+        if (!entrate) return;
+        if (stato.fileNuovo) {
+          $("scarta").hidden = false;
+          $("stato-file").textContent = `Personaggio con animazioni aggiunte (${fmtPeso(stato.peso)}). Non è ancora nel gioco.`;
+          esito("");
+        }
+        return mostra({ tieniVista: true });
+      }
+
+      /** Più file insieme: il personaggio è il .glb (o l'.fbx più pesante, quello "With Skin"), gli altri sono animazioni. */
+      async function ricevi(files) {
+        const lista = [...(files || [])].filter((f) => eGlb(f.name) || eFbx(f.name));
+        if (lista.length < 2) return carica((files || [])[0]);
+        const personaggio = lista.find((f) => eGlb(f.name)) || lista.reduce((a, b) => (b.size > a.size ? b : a));
+        await carica(personaggio);
+        if (stato.fileNuovo) await aggiungi(lista.filter((f) => f !== personaggio));
       }
 
       $("scarta").addEventListener("click", () => {
@@ -937,7 +1073,8 @@
       menu.addEventListener("change", () => scegli(...menu.value.split("/")));
 
       // file: dal pulsante o trascinato ovunque nella pagina
-      $("file").addEventListener("change", (e) => (carica(e.target.files[0]), (e.target.value = "")));
+      $("file").addEventListener("change", (e) => (ricevi([...e.target.files]), (e.target.value = "")));
+      $("file-clip").addEventListener("change", (e) => (aggiungi([...e.target.files]), (e.target.value = "")));
       let dentro = 0;
       window.addEventListener("dragenter", (e) => (e.preventDefault(), dentro++, document.body.classList.add("trascina")));
       window.addEventListener("dragleave", () => --dentro <= 0 && ((dentro = 0), document.body.classList.remove("trascina")));
@@ -946,7 +1083,9 @@
         e.preventDefault();
         dentro = 0;
         document.body.classList.remove("trascina");
-        carica(e.dataTransfer.files[0]);
+        // sul riquadro delle animazioni i file si aggiungono al personaggio; altrove sono il personaggio
+        if (e.target.closest && e.target.closest("#zona-clip") && !$("zona-anim").hidden) aggiungi([...e.dataTransfer.files]);
+        else ricevi([...e.dataTransfer.files]);
       });
 
       // regolazioni: ogni cambio ricarica il modello con le nuove opzioni
@@ -1022,7 +1161,7 @@
       await scegli("personaggi", "bersaglio");
       if (r) requestAnimationFrame(passo);
       // per le prove automatiche
-      window.__provino = { stato, carica, scegli, mostra, orbita, get attore() { return attore; } };
+      window.__provino = { stato, carica, aggiungi, ricevi, scegli, mostra, orbita, get attore() { return attore; } };
     </script>
   </body>
 </html>

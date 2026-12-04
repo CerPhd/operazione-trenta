@@ -6,20 +6,39 @@ Il codice delle scene non tocca mai le ossa o i giunti: parla con un **attore** 
 
 ## Che cos'è un `.glb`
 
-È il formato in cui si salva un modello 3D pronto da mostrare: **un file solo** che contiene la forma (i triangoli), i colori e le immagini dei materiali, lo scheletro e le animazioni. È la versione "binaria" dello standard aperto glTF, quella con tutto dentro; per il 3D sul web è quello che il JPEG è per le foto. Lo esportano Blender, Houdini, i generatori AI e quasi tutti i programmi 3D (*File → Esporta → glTF 2.0*, formato *glTF Binary*). Il gioco legge solo questo formato: un `.fbx` o un `.obj` vanno prima convertiti, per esempio aprendoli in Blender ed esportandoli.
+È il formato in cui si salva un modello 3D pronto da mostrare: **un file solo** che contiene la forma (i triangoli), i colori e le immagini dei materiali, lo scheletro e le animazioni. È la versione "binaria" dello standard aperto glTF, quella con tutto dentro; per il 3D sul web è quello che il JPEG è per le foto. Lo esportano Blender, Houdini, i generatori AI e quasi tutti i programmi 3D (*File → Esporta → glTF 2.0*, formato *glTF Binary*). Il gioco legge solo questo formato. Un `.fbx` lo converte il provino quando lo trascini; un `.obj` va prima convertito, per esempio aprendolo in Blender ed esportandolo.
 
 ## Come si fa: con il provino
 
 Serve Python 3 (su Windows si scarica da python.org; durante l'installazione spunta "Add python.exe to PATH").
 
 1. Avvia il server di lavoro: su Windows doppio clic su `strumenti/provino.bat`, altrove `python strumenti/servi.py --apri` dalla cartella del progetto. Lascia aperta la finestra nera che compare: è il server. Il browser apre il provino, `http://localhost:8080/strumenti/provino.html`. Non aprire `provino.html` con un doppio clic sul file: dal disco resta vuoto.
-2. In "1. Che cosa sostituisci" scegli la voce (il festeggiato si chiama `bersaglio`) e trascina il tuo `.glb` su "Trascina qui il .glb". Lo vedi subito come lo mostrerà il gioco (toni netti, contorno), accanto alla versione in codice, con i due punti che il mirino aggancia. Se il file si chiama come una voce (`cuoco.glb`), il provino passa da solo a quella voce.
-3. Leggi "Che cosa c'è nel file": peso, triangoli, materiali, ossa trovate, quale clip è stata abbinata a ogni azione, morph, e gli avvisi (compressioni che il gioco non legge, file troppo pesante, misure strane). Prova azioni ed espressioni con i pulsanti; se una clip è abbinata male, la correggi dal menu. Gli avvisi non bloccano il salvataggio: un file che il gioco non sa leggere sì.
-4. In "3. Regolazioni" correggi altezza e orientamento. Qui l'orientamento è in gradi ("Giralo"); nel file `modelli.js` finisce in radianti (`giraY`). Per un personaggio nuovo l'altezza parte da 1,8 m (per la nonna, da quella della nonna seduta): cambiala se non va.
-5. In "4. Mettilo nel gioco" premi "Usa nel gioco": copia il file in `docs/modelli/` (col nome della voce, per esempio `cuoco.glb`; un file con lo stesso nome viene sostituito) e scrive la voce in `docs/js/modelli.js`. Poi segui uno dei link che compaiono per vederlo nel gioco.
+2. In "1. Che cosa sostituisci" scegli la voce (il festeggiato si chiama `bersaglio`) e trascina il tuo `.glb` su "Trascina qui il .glb" (va bene anche un `.fbx`: lo converte la pagina). Lo vedi subito come lo mostrerà il gioco (toni netti, contorno), accanto alla versione in codice, con i due punti che il mirino aggancia. Se il file si chiama come una voce (`cuoco.glb`), il provino passa da solo a quella voce.
+3. Leggi "Che cosa c'è nel file": peso, triangoli, materiali, ossa trovate, quale clip è stata abbinata a ogni azione, morph, e gli avvisi (compressioni che il gioco non legge, file troppo pesante, misure strane). Prova azioni ed espressioni con i pulsanti; se una clip è abbinata male, la correggi dal menu. Se al personaggio mancano le animazioni, le aggiungi da altri file con "Aggiungi animazioni da un altro file", sotto il riquadro del file (vedi "Personaggio con animazione custom"). Gli avvisi non bloccano il salvataggio: un file che il gioco non sa leggere sì.
+4. In "3. Regolazioni" correggi altezza e orientamento. Qui l'orientamento è in gradi ("Giralo"); nel file `modelli.js` finisce in radianti (`giraY`). Per un personaggio nuovo l'altezza parte da 1,8 m: cambiala se non va.
+5. In "4. Mettilo nel gioco" premi "Usa nel gioco": copia il file in `docs/modelli/` (col nome della voce, per esempio `cuoco.glb`; un file con lo stesso nome viene sostituito) e scrive la voce in `docs/js/modelli.js`. Se il personaggio viene da un `.fbx` o ha animazioni aggiunte, nella cartella finisce il `.glb` unico scritto dalla pagina. Subito dopo il provino rilegge il file dal progetto e dice peso, ossa e clip che ci ha ritrovato. Poi segui uno dei link che compaiono per vederlo nel gioco.
 6. Per tornare indietro: "Torna al codice", nell'elenco "Tutte le voci" in fondo. Rimette la voce a `null` ma **lascia il file in `docs/modelli/`**: se non serve più, cancellalo a mano, perché quella cartella viene pubblicata.
 
 Le opzioni che il provino non ha come campo (`scala`, `alzaY`, `sedutoY`, `ossa`, `morph`, `presa`) si scrivono a mano in `modelli.js`. Se poi ricarichi un file su quella voce il provino le tiene, tranne i nomi di clip, ossa e morph che nel file nuovo non esistono.
+
+## Personaggio con animazione custom
+
+Per dare a un personaggio un'animazione scelta da te (per esempio che parla e gesticola mentre aspetta) non serve Blender: le animazioni si prendono da Mixamo e si mettono insieme nel provino.
+
+1. Vai su mixamo.com (serve un account Adobe, gratuito) e con *Upload Character* carica il personaggio in posa a T o ad A. Mixamo accetta `.fbx`, `.obj` o `.zip`, non `.glb`: se hai solo il `.glb`, esportalo in FBX dal programma 3D. Metti i marcatori dove chiede e lo scheletro lo crea lui.
+2. Scegli l'animazione d'attesa (cerca "idle" o "talking"). Se c'è la casella *In Place* spuntala: il personaggio deve restare sul posto. *Download*: formato *FBX Binary*, *With Skin*, 30 fotogrammi al secondo. Chiama il file `fermo.fbx`.
+3. Per ogni altra animazione, *Download* con *Without Skin*. Dai al file il nome dell'azione (`spavento.fbx`, `cammina.fbx`, `schiva.fbx`...): la clip prende il nome del file e il gioco la riconosce da sola. I nomi delle azioni sono nella tabella "Azioni (clip)" più sotto.
+4. Nel provino scegli la voce e trascina tutti i file insieme su "Trascina qui il .glb". Il personaggio è il `.glb` oppure, fra soli `.fbx`, il più pesante (quello *With Skin*); gli altri diventano animazioni. Puoi anche caricare prima il personaggio e poi trascinare gli altri su "Aggiungi animazioni da un altro file".
+5. In "Animazioni" le clip aggiunte sono segnate con "da" e il nome del file. Se un file non aveva il nome di un'azione, assegna tu la clip dal menu: `fermo` serve sempre. Prova coi pulsanti sotto l'anteprima.
+6. "Usa nel gioco": il provino scrive in `docs/modelli/` un solo `.glb` con modello, scheletro e tutte le clip, lo rilegge e dice che cosa ci ha ritrovato.
+
+Vale anche per un `.glb` già pronto: gli aggiungi le clip di altri `.glb` o `.fbx`, purché le ossa abbiano gli stessi nomi (il prefisso `mixamorig` può cambiare). Il provino dice quante tracce hanno trovato il loro osso; se sono troppo poche rifiuta il file, perché gli scheletri sono diversi. Se trascini più `.glb` insieme, il personaggio è il primo: nel dubbio carica prima lui da solo.
+
+Da sapere:
+
+- **Peso:** una clip di Mixamo pesa circa 30 KB per ogni secondo. Un'attesa di 3–5 secondi basta; un ballo di 18 secondi aggiunge mezzo megabyte. Guarda il peso che il provino mostra dopo ogni aggiunta.
+- **Texture:** dell'FBX resta solo il colore di base, ridotto a 1024 px se è più grande. Le immagini che non stanno dentro l'FBX si perdono (il provino lo dice): da Mixamo scarica *FBX Binary*, che le incorpora.
+- **I file `.fbx` non vanno nel repository:** nel sito finisce solo il `.glb`. Per il personaggio valgono le regole di "Licenza" qui sotto.
 
 ## Come si fa: a mano
 
@@ -28,7 +47,7 @@ Le opzioni che il provino non ha come campo (`scala`, `alzaY`, `sedutoY`, `ossa`
 
 ```js
     bersaglio: { file: "bersaglio.glb", altezza: 1.8 },
-    nonna: "nonna.glb",
+    dama: "dama.glb",
 ```
 
    Ogni voce resta **tutta su una riga**, con le virgolette doppie e la virgola in fondo: è così che il provino la ritrova per riscriverla. Scritta in un altro modo il gioco la legge lo stesso, ma "Usa nel gioco" e "Torna al codice" per quella voce non funzionano più.
@@ -60,10 +79,10 @@ La sostituzione è stata provata con un modello con scheletro, clip e morph (il 
 
 | Gruppo | Voci |
 |---|---|
-| `personaggi` | `bersaglio`, `cuoco`, `signora`, `calvo`, `cameriere`, `ragazzo`, `nonna`, `borsalino` |
+| `personaggi` | `bersaglio`, `dama` (la ragazza del festeggiato, al suo fianco), `cuoco`, `signora`, `calvo`, `ragazzo`, `borsalino` |
 | `oggetti` in mano | `spritz`, `calice`, `bottiglia`, `vassoio`, `pinze`, `telefono`, `giornale` |
 | `oggetti` dell'infiltrato | `pistola`, `coperchio`, `mano` (vedi "Chi fa che cosa") |
-| `oggetti` arredo | `tavolo`, `vaso`, `griglia`, `tavoloTorta`, `sedia`, `cipresso`, `palloncino3`, `palloncino0` |
+| `oggetti` arredo | `tavolo`, `vaso`, `griglia`, `tavoloTorta`, `sedia` (la poltrona vuota), `lampada` (a stelo), `cipresso`, `palloncino3`, `palloncino0` |
 | `scena` | `ambiente` (tutta la scenografia in un file solo), `locale` (solo l'edificio) |
 
 ## Opzioni di una voce
@@ -82,7 +101,7 @@ La sostituzione è stata provata con un modello con scheletro, clip e morph (il 
 | `morph` | Nomi dei morph target per le espressioni. Un nome o un elenco: `{ sorriso: ["Mouth_Smile_L", "Mouth_Smile_R"] }` |
 | `presa` | Solo personaggi con scheletro. L'osso della mano sta al polso: `presa: { dx: [x, y, z] }` (metri, assi del personaggio) sposta l'oggetto nel palmo |
 | `testaY` | Metri da terra al centro del viso. Serve al mirino e al primo piano finale. Senza, il gioco usa l'osso della testa (più 5% dell'altezza) o, se non c'è scheletro, il 92% dell'altezza |
-| `sedutoY` | Solo per chi è seduto (la nonna): di quanti metri spostare il modello in verticale per farlo combaciare con la sedia. Negativo lo abbassa, positivo lo alza |
+| `sedutoY` | Solo per un personaggio seduto (ora nel cast non ce ne sono): di quanti metri spostare il modello in verticale per farlo combaciare con la sedia. Negativo lo abbassa, positivo lo alza |
 
 ## Regole per tutti i modelli
 
@@ -144,7 +163,7 @@ Il resto dello scheletro è libero: il gioco non pilota mai le singole ossa di u
 
 ### Espressioni (morph target)
 
-`sorriso`, `sorpreso`, `aggrottato`, `ghigno`, `beato` (occhi chiusi, per la nonna). Nomi cercati: smile/happy/joy/fun, surprised, angry/brow down, smirk, blink/close. Vengono mossi tutti i morph che corrispondono, quindi le coppie sinistra/destra (ARKit, Character Creator) funzionano. Se mancano, il viso non cambia: le battute restano comprensibili grazie ai testi.
+`sorriso`, `sorpreso`, `aggrottato`, `ghigno`, `beato` (occhi chiusi). Nomi cercati: smile/happy/joy/fun, surprised, angry/brow down, smirk, blink/close. Vengono mossi tutti i morph che corrispondono, quindi le coppie sinistra/destra (ARKit, Character Creator) funzionano. Se mancano, il viso non cambia: le battute restano comprensibili grazie ai testi.
 
 Bastano questi cinque, sulla mesh del viso e senza normali dei morph: un profilo ARKit intero (52 forme) pesa molto e qui non serve.
 
@@ -198,7 +217,8 @@ Il file sostituisce terrazza, locale, tenda, arredi e sfondo. Deve rispettare qu
 | Porta da cui esce il festeggiato | x = 2,0, z = −6,4 |
 | Tavolo della torta | (6,5, −3,5); i fili dei palloncini partono da (6,0, 0,78, −3,5) |
 | Griglia | (−9,2, −3,0). Con l'ambiente esterno il fumo della griglia non viene creato |
-| Sedia della nonna | (8,3, −2,3), girata di −0,8 rad |
+| Poltrona vuota | (8,3, −2,3), girata di −0,8 rad |
+| La dama | x = 6,15, z = −2,45, accanto al festeggiato |
 
 Il bordo inferiore della tenda deve restare sopra i 2,6 m, altrimenti dal tetto copre la testa del festeggiato.
 
