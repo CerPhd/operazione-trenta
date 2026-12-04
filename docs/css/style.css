@@ -1164,8 +1164,9 @@ button {
   grid-template-columns: 1fr 1fr;
   gap: 0.6rem;
 }
+.conferma__modulo,
 .conferma__dettagli,
-.conferma__fondo {
+.conferma__fatto {
   display: grid;
   gap: 0.6rem;
 }
@@ -1221,8 +1222,8 @@ button {
   line-height: 1;
   text-align: center;
 }
-/* il palco non fa selezionare il testo: nel campo serve, altrimenti su iPhone non si scrive */
-.conferma__altro {
+/* il palco non fa selezionare il testo: nei campi serve, altrimenti su iPhone non si scrive */
+.conferma__campo {
   width: 100%;
   min-height: 2.75rem;
   padding: 0.55rem 0.7rem 0.45rem;
@@ -1239,11 +1240,31 @@ button {
   width: 100%;
   margin-top: 0.3rem;
 }
-.foglio .conferma__aiuto {
+.foglio .conferma__errore {
   max-width: none;
   margin: 0;
-  font-size: 0.85rem;
-  opacity: 0.75;
+  color: var(--segnale);
+}
+.foglio .conferma__errore:empty {
+  display: none;
+}
+.foglio .conferma__grazie {
+  max-width: none;
+  margin: 0;
+  font-size: 1.15rem;
+}
+.conferma__correggi {
+  justify-self: start;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--timbro);
+  font-family: var(--macchina);
+  font-size: 0.95rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2rem;
+  cursor: pointer;
 }
 .coriandoli {
   position: absolute;
