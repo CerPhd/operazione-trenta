@@ -64,8 +64,8 @@ export const MODELLI = {
   // Tutta la scenografia in un file solo: sostituisce terrazza, locale, tenda,
   // arredi e sfondo. Personaggi, palloncini e oggetti in mano restano voci a parte.
   //
-  // `locale` è solo l'edificio: prende il posto del locale e della tenda, mentre terrazza, arredi e
-  // sfondo restano quelli del gioco. Origine a terra al centro della facciata, che guarda +Z.
+  // `locale` è solo l'edificio: prende il posto del locale e della tenda, mentre arredi, invitati e sfondo
+  // restano quelli del gioco. Se il file ha un nodo vuoto chiamato "terrazza", la festa si tiene lì sopra.
   scena: {
     ambiente: null,
     locale: "galleria.glb",
