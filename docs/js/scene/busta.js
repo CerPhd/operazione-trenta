@@ -18,9 +18,9 @@ export function monta(palco, { CONFIG, vai, risorse }) {
     const valore = h("span", { class: "campo__valore" }, h("span", { style: { visibility: "hidden" } }, testo));
     return { el: h("p", { class: `campo ${classe}` }, h("span", { class: "campo__nome" }, etichetta), valore), valore, testo };
   };
-  const nome = campo("Nome in codice", b.nomeInCodice);
+  const nome = campo("Nome obiettivo", b.nome);
   const eta = campo("Età", b.eta);
-  const segni = campo("Segni particolari", "coppola, gilet, spritz in mano. Mai senza la sua dama.");
+  const segni = campo("Segni particolari", b.segni);
   const ordine = campo("Ordine", b.ordine, "campo--ordine");
   const timbro = h("p", { class: "timbro dossier__timbro", "aria-hidden": "true" }, "Riservato");
   const urgente = h("p", { class: "timbro timbro--segnale dossier__urgente", "aria-hidden": "true" }, "Urgente");
@@ -50,9 +50,8 @@ export function monta(palco, { CONFIG, vai, risorse }) {
     h(
       "div",
       { class: "busta__tasca" },
-      h("p", { class: "busta__riga" }, "All'agente in servizio"),
-      h("p", { class: "busta__titolo" }, CONFIG.evento.titolo),
-      h("p", { class: "timbro timbro--segnale busta__timbro" }, "Aprire subito"),
+      h("p", { class: "busta__titolo" }, "Incarico letale"),
+      h("p", { class: "timbro timbro--segnale busta__timbro" }, "Urgente"),
     ),
     lembo,
     sigillo,

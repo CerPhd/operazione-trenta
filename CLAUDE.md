@@ -29,10 +29,10 @@ Invito interattivo per un 30° compleanno a tema spia. È una pagina web che gli
 
 ## Vincoli sui contenuti
 
-- Tema spia originale. Non riprodurre la sequenza della canna di pistola dei film di 007, né musiche, nomi, loghi o grafiche di 007. Il colpo finale è un'animazione originale.
+- Tema spia originale. Non riprodurre la sequenza della canna di pistola dei film di 007, né musiche, nomi, loghi o grafiche di 007. Il colpo finale è un'animazione originale. Le battute nei testi ("James", "bond girl") le ha volute il festeggiato: restano.
 - La coppola è un berretto piatto generico, portato con il gilet. Nessun riferimento a personaggi, titoli o grafiche di serie TV.
 - Il video con il face swap lo prepara il festeggiato. Il sito ha uno spazio facoltativo per usarlo come colpo finale (`colpo.video` in `config.js`): non aggiungerlo di tua iniziativa, la pagina è pubblica.
-- Repository e pagina sono pubblici. Usa il nome in codice, non nome e cognome. Non aggiungere foto reali se il festeggiato non lo chiede.
+- Repository e pagina sono pubblici. Il dossier mostra "James Ceriola", scelto dal festeggiato: non aggiungere altri nomi e cognomi veri. Non aggiungere foto reali se il festeggiato non lo chiede.
 
 ## Comandi
 

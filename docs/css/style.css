@@ -374,16 +374,12 @@ button {
   clip-path: polygon(0 0, 50% 27%, 100% 0, 100% 100%, 0 100%);
   text-align: center;
 }
-.busta__riga {
-  font-size: calc(0.8rem / var(--lontano));
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ottone);
-}
 .busta__titolo {
   font-family: var(--titoli);
   font-size: calc(clamp(1.5rem, 7.2vw, 1.95rem) / var(--lontano));
   line-height: 1.05;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 .busta__timbro {
   margin: calc(0.8rem / var(--lontano)) 0 0;
@@ -1143,6 +1139,111 @@ button {
 }
 .invito__rigioca {
   margin-bottom: 1rem;
+}
+/* La conferma in fondo all'invito: scelte a targhetta su carta, piene quando sono scelte. */
+.conferma {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1.5rem 0 0;
+  padding-top: 1.2rem;
+  border-top: 1px solid rgb(10 14 23 / 0.35);
+}
+.conferma__titolo {
+  margin: 0;
+  font-family: var(--titoli);
+  font-weight: 400;
+  font-size: 1.8rem;
+  line-height: 1.05;
+}
+.foglio .conferma__nota {
+  margin: -0.35rem 0 0;
+  font-size: 0.95rem;
+}
+.conferma__risposte {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+.conferma__dettagli,
+.conferma__fondo {
+  display: grid;
+  gap: 0.6rem;
+}
+.conferma__dettagli .dato__nome {
+  margin: 0.35rem 0 0;
+}
+.conferma__scelta,
+.conferma__allergene,
+.conferma__passo {
+  min-height: 2.75rem;
+  padding: 0.55rem 0.8rem 0.42rem;
+  border: 1px solid rgb(10 14 23 / 0.6);
+  border-radius: 0.12rem;
+  background: transparent;
+  color: var(--inchiostro);
+  font-family: var(--macchina);
+  font-size: 1rem;
+  line-height: 1.1;
+  cursor: pointer;
+}
+.conferma__scelta[aria-pressed="true"],
+.conferma__allergene[aria-pressed="true"] {
+  border-color: var(--inchiostro);
+  background: var(--inchiostro);
+  color: var(--carta);
+}
+.conferma__allergeni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.conferma__allergene {
+  font-size: 0.92rem;
+}
+.conferma__contatore {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+.conferma__passo {
+  width: 2.75rem;
+  padding: 0;
+  font-size: 1.5rem;
+}
+.conferma__passo:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.conferma__numero {
+  min-width: 2ch;
+  font-family: var(--titoli);
+  font-size: 2rem;
+  line-height: 1;
+  text-align: center;
+}
+/* il palco non fa selezionare il testo: nel campo serve, altrimenti su iPhone non si scrive */
+.conferma__altro {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.7rem 0.45rem;
+  border: 1px solid rgb(10 14 23 / 0.6);
+  border-radius: 0.12rem;
+  background: rgb(255 255 255 / 0.5);
+  color: var(--inchiostro);
+  font-family: var(--macchina);
+  font-size: 1rem;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.conferma__invia {
+  width: 100%;
+  margin-top: 0.3rem;
+}
+.foglio .conferma__aiuto {
+  max-width: none;
+  margin: 0;
+  font-size: 0.85rem;
+  opacity: 0.75;
 }
 .coriandoli {
   position: absolute;

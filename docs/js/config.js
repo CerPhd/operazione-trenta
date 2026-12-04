@@ -5,9 +5,11 @@
 
 export const CONFIG = {
   bersaglio: {
-    nomeInCodice: "COPPOLA",
+    // Come compare nel dossier, alla voce "Nome obiettivo".
+    nome: "James Ceriola",
     eta: "29 anni e 364 giorni",
     ordine: "Non deve arrivare a 30.",
+    segni: "coppola, gilet, spritz in mano. Mai senza la sua bond girl.",
     // Percorso di una foto vera per il dossier, per esempio "img/ritratto.jpg".
     // Vuoto = ritratto illustrato. La pagina è pubblica: decidilo tu.
     foto: "",
@@ -43,9 +45,14 @@ export const CONFIG = {
     calendario: "evento.ics",
   },
 
+  // La conferma in fondo all'invito: chi apre l'invito dice se viene, in quanti e le allergie,
+  // e il messaggio parte su WhatsApp. `whatsapp`: il numero che lo riceve, con il prefisso e solo
+  // cifre (per esempio "393331234567"); vuoto = l'invitato sceglie lui la chat. La pagina è pubblica.
+  // `aChi` ed `entro` compaiono sotto la domanda: "Conferma a Luca entro il 6 dicembre."
   rsvp: {
     aChi: "",
     entro: "",
+    whatsapp: "",
   },
 
   dressCode: "",

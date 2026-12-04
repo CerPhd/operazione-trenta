@@ -27,7 +27,7 @@ export function monta(palco, { vai, risorse }) {
   const root = h(
     "section",
     { class: "scena scena--scelta" },
-    h("header", { class: "scelta__testa" }, h("p", { class: "sopratitolo" }, "Agente, tocca a te."), h("h1", { class: "titolone" }, "Come lo elimini?")),
+    h("header", { class: "scelta__testa" }, h("p", { class: "sopratitolo" }, "Sicario, contiamo su di te."), h("h1", { class: "titolone" }, "Come lo elimini?")),
     h("div", { class: "carte" }, carte.map((c) => c.el)),
     h("p", { class: "scelta__nota" }, "In ogni caso la mira la prendi tu."),
   );
