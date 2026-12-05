@@ -4,6 +4,15 @@
 // I campi lasciati vuoti non vengono mostrati.
 
 export const CONFIG = {
+  // Il minigioco in pixel art che si gioca mentre si scaricano i modelli: si spara ai numeri dall'1 al 29.
+  // Per usare disegni tuoi metti i PNG in img/minigioco/ e scrivi qui il percorso, per esempio
+  // palloncino: "img/minigioco/palloncino.png". Vuoto = i disegni del gioco. Disegnali a pixel veri:
+  // festeggiato 14x24 senza braccia (il braccio con la pistola lo aggiunge il gioco), palloncino 13x16,
+  // bottiglia 9x22, bersaglio 15x15. Il numero si scrive da solo al centro. Sfondo trasparente.
+  minigioco: {
+    sprite: { festeggiato: "", palloncino: "", bottiglia: "", bersaglio: "" },
+  },
+
   bersaglio: {
     // Come compare nel dossier, alla voce "Nome obiettivo".
     nome: "James Ceriola",

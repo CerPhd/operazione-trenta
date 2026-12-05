@@ -164,4 +164,19 @@ export const suoni = {
   fischio: fai(() => {
     soffio({ dur: 0.22, vol: 0.2, tipo: "bandpass", f: 500, fFine: 2600, q: 3 });
   }),
+  // il minigioco a 8 bit: colpo, numero preso, numero sbagliato, fanfara del 29
+  pium: fai(() => {
+    nota({ dur: 0.09, vol: 0.12, tipo: "square", f: 1100, fFine: 180 });
+    soffio({ dur: 0.04, vol: 0.12, f: 2400, q: 1.2 });
+  }),
+  preso: fai(() => {
+    nota({ dur: 0.06, vol: 0.1, tipo: "square", f: 880 });
+    nota({ t: 0.06, dur: 0.1, vol: 0.1, tipo: "square", f: 1320 });
+  }),
+  sbagliato: fai(() => {
+    nota({ dur: 0.16, vol: 0.12, tipo: "square", f: 140, fFine: 110 });
+  }),
+  fanfara: fai(() => {
+    [523, 659, 784, 1047].forEach((f, i) => nota({ t: i * 0.09, dur: i === 3 ? 0.4 : 0.1, vol: 0.12, tipo: "square", f }));
+  }),
 };

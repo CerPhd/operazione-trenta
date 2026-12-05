@@ -18,17 +18,24 @@ let promessa = null;
 const inArrivo = new Map(); // "gruppo/nome" -> promessa di quel solo modello
 
 const arrivi = new Map(); // url -> [byte arrivati, byte totali]
+const pesi = new Map(); // url -> byte, chiesti subito al server per sapere da principio quanto c'è da scaricare
 
-/** Quanto è arrivato dei modelli: { arrivati, totale } in byte (il totale cresce man mano che i file rispondono). */
+/** Quanto è arrivato dei modelli: { arrivati, totale } in byte, `finito` quando sono tutti pronti o persi. */
 export function avanzamento() {
   let arrivati = 0;
   let totale = 0;
-  for (const [a, t] of arrivi.values()) {
+  for (const [url, peso] of pesi) {
+    const [a, t] = arrivi.get(url) || [0, 0];
     arrivati += a;
-    totale += Math.max(a, t);
+    totale += Math.max(a, t, peso);
   }
-  return { arrivati, totale };
+  return { arrivati, totale, finito: finiti };
 }
+let finiti = false;
+
+// Prima il festeggiato e quel che serve al suo ritratto: da solo è metà dei byte e lo si vede già nel dossier.
+// Gli altri partono dopo, mentre si legge: la banda del telefono non si divide e lui arriva in metà del tempo.
+const PRIMA = new Set(["personaggi/bersaglio", "oggetti/occhiali", "oggetti/spritz"]);
 
 /**
  * Carica un file e si arrende solo se per `secondi` non arriva più niente. Non dopo un tempo fisso: sul telefono
@@ -72,22 +79,36 @@ export function caricaModelli() {
       if (voce && !saltati.has(nome)) lista.push([`${g}/${nome}`, voce, g]);
     }
   }
-  if (!lista.length) return (promessa = Promise.resolve(caricati));
+  if (!lista.length) {
+    finiti = true;
+    return (promessa = Promise.resolve(caricati));
+  }
   const lettore = Promise.all([import("../vendor/GLTFLoader.js"), import("../vendor/SkeletonUtils.js")]).then(([{ GLTFLoader }, utili]) => {
     clona = utili.clone;
     return new GLTFLoader();
   });
   const base = new URL(MODELLI.cartella || "modelli/", document.baseURI).href;
-  for (const [chiave, voce, g] of lista) {
-    inArrivo.set(
-      chiave,
-      lettore
-        .then((loader) => leggi(loader, new URL(voce.file, base).href, voce, g))
-        .then((modello) => void caricati.set(chiave, modello))
-        .catch((e) => console.warn(`Modello "${voce.file}" non caricato, resta la versione in codice.`, e)),
-    );
+  const indirizzo = (voce) => new URL(voce.file, base).href;
+  for (const [, voce] of lista) {
+    const url = indirizzo(voce);
+    pesi.set(url, 0);
+    fetch(url, { method: "HEAD" })
+      .then((r) => pesi.set(url, Number(r.headers.get("content-length")) || 0))
+      .catch(() => {});
   }
-  promessa = Promise.all(inArrivo.values()).then(() => caricati);
+  const avvia = ([chiave, voce, g]) =>
+    lettore
+      .then((loader) => leggi(loader, indirizzo(voce), voce, g))
+      .then((modello) => void caricati.set(chiave, modello))
+      .catch((e) => console.warn(`Modello "${voce.file}" non caricato, resta la versione in codice.`, e));
+  const primi = lista.filter(([c]) => PRIMA.has(c));
+  for (const x of primi) inArrivo.set(x[0], avvia(x));
+  const tocca = Promise.all(primi.map(([c]) => inArrivo.get(c)));
+  for (const x of lista) if (!PRIMA.has(x[0])) inArrivo.set(x[0], tocca.then(() => avvia(x)));
+  promessa = Promise.all(inArrivo.values()).then(() => {
+    finiti = true;
+    return caricati;
+  });
   return promessa;
 }
 

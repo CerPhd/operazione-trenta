@@ -31,11 +31,19 @@ Tutto sta in `docs/js/config.js`. I campi vuoti non si mostrano.
 Struttura decisa dal festeggiato (dicembre 2026). Sostituisce la versione precedente con trasmissione, tre piani e miniscene.
 
 ```
-La busta (con il suo viso) → Come lo elimini? ─┬─ Infiltrato alla festa, da cameriere ─┐
+Il minigioco → La busta (con il suo viso) → Come lo elimini? ─┬─ Infiltrato alla festa, da cameriere ─┐
                                                └─ Dal tetto, col fucile ───────────────┴→ Prendi la mira → Il colpo → L'invito
 ```
 
 La mira si prende **in tutti e due i rami**. Cambia solo il punto di vista.
+
+### 0. Il minigioco d'attesa (`docs/js/scene/minigioco.js`)
+
+**Deciso** dal festeggiato (dicembre 2026). Sul telefono i modelli 3D sono circa 140 MB e arrivano in un minuto: il minigioco riempie quel tempo. È in pixel art, diverso apposta dal resto. Il festeggiato (smoking, papillon, barba, occhiali) sta sul tetto, di notte, e spara ai suoi anni **dall'1 al 29, in ordine**: i numeri arrivano su palloncini che salgono, bottiglie di spumante lanciate come piattelli e bersagli a cerchi che spuntano dal parapetto. Un numero sbagliato dice solo "prima il 7". Al 29 festa a 8 bit e parte la busta: il giro dura circa mezzo minuto. Sul parapetto una miccia d'oro e la scritta in basso mostrano quanto è arrivato dei modelli (`avanzamento()` in `attori.js`).
+
+Il festeggiato si scarica per primo, da solo: arriva in metà del tempo e la sua foto è già pronta nel dossier; gli altri modelli arrivano mentre si legge. Se alla scelta il mirino non è ancora pronto, si fa **un secondo giro**, che finisce da solo appena lo è (al 29 ricomincia).
+
+Mai bloccati: i numeri continuano ad arrivare; dopo 8 secondi senza colpi il numero giusto rallenta e ha una freccia; Spazio o Invio sparano da soli al numero giusto. I disegni si sostituiscono con PNG da `config.js` (`minigioco.sprite`).
 
 ### 1. La busta e il dossier (`docs/js/scene/busta.js`)
 
@@ -86,7 +94,7 @@ Sui telefoni senza WebGL la mira diventa un racconto a schede (`docs/js/scene/se
 
 ### Per provare una scena sola
 
-`index.html?scena=busta`, `scelta`, `tetto`, `cameriere`, `invito`.
+`index.html?scena=minigioco`, `busta`, `scelta`, `tetto`, `cameriere`, `invito`.
 
 ## Suoni (**Deciso**, facoltativi)
 

@@ -113,6 +113,39 @@ button {
   color: var(--carta);
 }
 
+/* Il minigioco d'attesa: pixel veri, ingranditi senza sfumare */
+.scena--minigioco {
+  display: block;
+  padding: 0;
+  background: #060b16;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.scena--minigioco:focus-visible {
+  outline: 2px solid var(--ottone);
+  outline-offset: -4px;
+}
+
+.minigioco__tela {
+  position: absolute;
+  left: 0;
+  top: 0;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+
+.minigioco__voce {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .cartello {
   position: absolute;
   inset: auto 0 18% 0;

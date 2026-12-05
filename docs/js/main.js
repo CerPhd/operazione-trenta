@@ -1,14 +1,14 @@
 // Operazione Trenta: gestore delle scene.
-// Flusso: busta (dossier) -> scelta -> mira (tetto o cameriere) -> colpo -> invito.
-// Per provare una scena sola: index.html?scena=busta | scelta | tetto | cameriere | invito
+// Flusso: minigioco (mentre si scaricano i modelli) -> busta (dossier) -> scelta -> mira (tetto o cameriere) -> colpo -> invito.
+// Per provare una scena sola: index.html?scena=minigioco | busta | scelta | tetto | cameriere | invito
 
 import { CONFIG } from "./config.js";
 import { attiva, eMuto, impostaMuto, suoni } from "./audio.js";
+import { monta as minigioco } from "./scene/minigioco.js";
 import { monta as busta } from "./scene/busta.js";
 import { monta as scelta } from "./scene/scelta.js";
 import { monta as invito } from "./scene/invito.js";
 import { monta as senza3d } from "./scene/senza3d.js";
-import { h } from "./util.js";
 
 document.title = CONFIG.evento.titolo;
 
@@ -28,7 +28,7 @@ const scatti = risorse.mira
 risorse.ritratto = scatti.then((f) => f && f.ritratto).catch((e) => (console.warn("Ritratto non disponibile.", e), null));
 risorse.istantanee = scatti.then((f) => f && f.tutte).catch((e) => (console.warn("Istantanee non disponibili.", e), null));
 
-const SCENE = { busta, scelta, invito, senza3d };
+const SCENE = { minigioco, busta, scelta, invito, senza3d };
 let smonta = null;
 let turno = 0;
 
@@ -38,18 +38,18 @@ async function vai(nome, dati = {}) {
   const ctx = { CONFIG, vai, risorse, dati };
   let monta = SCENE[nome];
   if (nome === "mira") {
-    // il modulo 3D potrebbe non essere ancora arrivato: intanto un cartello
-    let cartello = null;
-    const attesa = setTimeout(() => {
-      cartello = h("p", { class: "cartello" }, "Preparo il mirino…");
-      palco.append(cartello);
-    }, 250);
-    const modulo = await risorse.mira;
-    const pronta = modulo ? await modulo.prepara().catch(() => false) : false;
-    clearTimeout(attesa);
-    if (cartello) cartello.remove();
+    // il 3D e i modelli potrebbero non essere ancora arrivati
+    const pronta = risorse.mira.then((m) => (m ? m.prepara().then((ok) => (ok ? m.monta : senza3d), () => senza3d) : senza3d));
+    const subito = await Promise.race([pronta, new Promise((ok) => setTimeout(() => ok(null), 300))]);
     if (mio !== turno) return;
-    monta = pronta ? modulo.monta : senza3d;
+    if (!subito) {
+      // intanto un altro giro del minigioco, che finisce da solo appena il mirino è pronto
+      if (smonta) smonta();
+      palco.querySelectorAll(".scena--attesa").forEach((el) => el.remove());
+      await new Promise((fine) => (smonta = minigioco(palco, { CONFIG, vai, risorse, dati: { giro: 2, pronto: pronta, fine } })));
+      if (mio !== turno) return;
+    }
+    monta = await pronta;
   }
   if (smonta) smonta();
   palco.querySelectorAll(".scena--attesa").forEach((el) => el.remove());
@@ -78,4 +78,4 @@ palco.addEventListener("contextmenu", (e) => e.preventDefault());
 const prova = new URLSearchParams(location.search).get("scena");
 if (prova === "tetto" || prova === "cameriere") vai("mira", { modo: prova });
 else if (prova && SCENE[prova]) vai(prova, { modo: "tetto" });
-else vai("busta");
+else vai("minigioco");
