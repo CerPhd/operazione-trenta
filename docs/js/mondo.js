@@ -50,7 +50,7 @@ const DISPOSIZIONI = {
     lampade: [[-6.4, 3.0], [6.6, 0.9], [9.5, -3.1], [-10.5, -1.2]],
     luminarie: [[[-7.5, 4.2, -5.9], [11, 3.6, -0.5]], [[11.5, 4.2, -5.9], [-9.9, 3.6, 2.0]]],
     palloncini: { tre: [4.72, 1.86, -3.85], zero: [5.47, 1.6, -3.6] },
-    cast: { bersaglio: [5.2, -3.0, -0.55], dama: [6.4, -2.3, -0.95], cuoco: [-8.2, -2.5, -2.2], signora: [-4.65, -2.45, 1.75], calvo: [-3.35, -2.05, -2.05], ragazzo: [2.3, -1.0, 1.15], borsalino: [2, -5.6, 0] },
+    cast: { bersaglio: [5.2, -3.0, -0.55], dama: [6.4, -2.3, -0.95], cuoco: [-8.2, -2.5, -2.2], signora: [-4.65, -2.45, 1.75], calvo: [-3.35, -2.05, -2.05], ragazzo: [2, -5.6, 0], borsalino: [2.3, -1.0, 1.15] },
     luci: [[2, 3.0, -3.4, "#ffcf8f", 30, 18], [5.9, 2.5, -2.4, "#ffd9a8", 12, 9]],
     occhioCameriere: [0.6, 1.62, 2.6],
     recinto: { x: [-11, 13.8], z: [-5.2, 5.0] },
@@ -66,7 +66,7 @@ const DISPOSIZIONI = {
     lampade: [[-1.65, 1.2], [-1.65, -4.25]],
     luminarie: [[[4.9, 3.0, -4.7], [-1.95, 3.5, 1.5]], [[-1.9, 3.0, -4.7], [5.0, 3.5, 1.6]]],
     palloncini: { tre: [1.82, 1.86, -4.15], zero: [2.57, 1.6, -3.9] },
-    cast: { bersaglio: [2.3, -3.3, -0.55], dama: [3.45, -2.6, -1.0], cuoco: [-3.3, -3.55, -2.2], signora: [-1.75, -1.95, 1.75], calvo: [-0.45, -1.55, -2.05], ragazzo: [4.35, -0.8, -0.5], borsalino: [-8.5, -4.5, 0] },
+    cast: { bersaglio: [2.3, -3.3, -0.55], dama: [3.45, -2.6, -1.0], cuoco: [-3.3, -3.55, -2.2], signora: [-1.75, -1.95, 1.75], calvo: [-0.45, -1.55, -2.05], ragazzo: [-8.5, -4.5, 0], borsalino: [4.35, -0.8, -0.5] },
     // sopra la festa, dentro la sala dietro, dentro l'ala a destra, e al piano di sotto
     luci: [[1.5, 3.1, -1.3, "#ffcf8f", 24, 14], [1.0, 1.9, -7.6, "#ffb866", 26, 13], [9.0, 1.7, -3.6, "#ffc27a", 22, 12], [6.5, -1.6, -3.5, "#ffc27a", 26, 14]],
     occhioCameriere: [3.9, 1.62, 1.1],
@@ -915,15 +915,15 @@ export function creaMondo(CONFIG) {
   }
 
   const tutti = cast(CONFIG, D);
-  // l'uomo col borsalino sta sul balcone e il festeggiato, dopo lo sparo, se ne va da una porta:
+  // il ragazzo col telefono sta sul balcone e il festeggiato, dopo lo sparo, se ne va da una porta:
   // in un edificio esterno i due posti sono segnati da nodi vuoti chiamati "balcone" e "porta"
   const porta = { x: 2.0, z: -6.4 };
   if (locale) {
     const balcone = segno("balcone");
-    if (balcone) tutti.borsalino.radice.position.copy(balcone);
+    if (balcone) tutti.ragazzo.radice.position.copy(balcone);
     const soglia = segno("porta");
     if (soglia) Object.assign(porta, { x: soglia.x, z: soglia.z });
-  } else tutti.borsalino.radice.position.y = 4.08;
+  } else tutti.ragazzo.radice.position.y = 4.08;
   const giornale = oggetto("giornale", oggetti.giornale);
   giornale.position.set(-0.19, -0.02, 0.04);
   tutti.borsalino.impugna("sx", giornale);
@@ -931,7 +931,7 @@ export function creaMondo(CONFIG) {
 
   for (const [nome, a] of Object.entries(tutti)) {
     scena.add(a.radice);
-    if (nome !== "borsalino") {
+    if (nome !== "ragazzo") {
       const o = pezzo(geo.disco(0.36), piatto("#05080f", { transparent: true, opacity: 0.4, depthWrite: false }), { p: [a.radice.position.x, 0.012, a.radice.position.z], r: [-PI / 2, 0, 0] }, false);
       scena.add(o);
       a.ombra = o;
@@ -1007,7 +1007,7 @@ export function creaMondo(CONFIG) {
   ];
   if (!locale) ostacoli.push([-3.4, -3.35, 0.1], [7.4, -3.35, 0.1]); // pali della tenda
   for (const [nome, a] of Object.entries(tutti)) {
-    if (nome !== "borsalino") ostacoli.push([a.radice.position.x, a.radice.position.z, 0.45]);
+    if (nome !== "ragazzo") ostacoli.push([a.radice.position.x, a.radice.position.z, 0.45]);
   }
   const recinto = D.recinto;
   // da dove parte lo sguardo: dal tetto si comincia dal cuoco, lontano dal bersaglio; da cameriere, dalla signora

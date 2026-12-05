@@ -89,6 +89,8 @@ export const oggetti = {
     corpo.add(tappo);
     g.add(corpo);
     g.userData.tappo = tappo;
+    // in una mano con le dita va lungo le dita (il collo verso il polso), non dritta come un bicchiere
+    g.userData.asse = "dita";
     return g;
   },
   vassoio(bicchieri = 2) {

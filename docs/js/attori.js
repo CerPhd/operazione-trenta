@@ -229,6 +229,7 @@ const pIndice = new THREE.Vector3();
 const pMedio = new THREE.Vector3();
 const pMignolo = new THREE.Vector3();
 const SU = new THREE.Vector3(0, 1, 0);
+const GIU = new THREE.Vector3(0, -1, 0);
 const UNO = new THREE.Vector3(1, 1, 1);
 const m1 = new THREE.Matrix4();
 const m2 = new THREE.Matrix4();
@@ -511,7 +512,8 @@ function attoreModello(nome, modello, opzioni) {
       } else if (azione === "punta") {
         suona("punta", { entro: 0.5 });
         // la bottiglia punta in avanti anche senza una clip
-        for (const presa of Object.values(prese)) for (const c of presa.children) tl.to(c.rotation, { x: -PI / 2, duration: durata || 0.28, ease: "back.out(2)" }, 0);
+        // senza dita la mano non si gira: è la bottiglia a puntare. Con le dita la punta la clip.
+        for (const [lato, presa] of Object.entries(prese)) if (!nocche[lato]) for (const c of presa.children) tl.to(c.rotation, { x: -PI / 2, duration: durata || 0.28, ease: "back.out(2)" }, 0);
         if (!ossa.dx) tl.to(prese.dx.position, { y: 1.3 * k, z: 0.34 * k, duration: durata || 0.28 }, 0);
       } else if (azione === "spavento") {
         if (!suona("spavento", { entro: 0.8 })) tl.to(corpo.position, { y: baseY + 0.12 * k, duration: 0.1, yoyo: true, repeat: 1, ease: "power2.out" }, 0);
@@ -573,8 +575,11 @@ function attoreModello(nome, modello, opzioni) {
           d.indice.getWorldPosition(pIndice);
           d.medio.getWorldPosition(pMedio);
           d.mignolo.getWorldPosition(pMignolo);
+          // la bottiglia (asse "dita") continua la direzione delle dita; i bicchieri stanno dritti nel pugno
+          const lungoDita = prese[lato].children.some((c) => c.userData.asse === "dita");
+          if (lungoDita) q1.setFromUnitVectors(GIU, v1.subVectors(pMedio, pPolso).normalize());
+          else q1.setFromUnitVectors(SU, pIndice.sub(pMignolo).normalize());
           pPolso.lerp(pMedio, 0.8).add(v1.copy(scarto[lato]).applyQuaternion(q2));
-          q1.setFromUnitVectors(SU, pIndice.sub(pMignolo).normalize());
           m1.compose(pPolso, q1, UNO);
           m2.copy(osso.matrixWorld).invert().multiply(m1);
           m2.decompose(prese[lato].position, prese[lato].quaternion, prese[lato].scale);

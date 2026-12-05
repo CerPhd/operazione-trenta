@@ -9,7 +9,7 @@ export const CONFIG = {
     nome: "James Ceriola",
     eta: "29 anni e 364 giorni",
     ordine: "Non deve arrivare a 30.",
-    segni: "coppola, gilet, spritz in mano. Mai senza la sua bond girl.",
+    segni: "smoking, papillon, spritz in mano. Mai senza la sua bond girl.",
     // Percorso di una foto vera per il dossier, per esempio "img/ritratto.jpg".
     // Vuoto = ritratto illustrato. La pagina è pubblica: decidilo tu.
     foto: "",

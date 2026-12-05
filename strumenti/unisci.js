@@ -286,23 +286,40 @@ export async function convertiFbx(buffer, nomeFile, { textureMassima = TEXTURE_M
  * Restituisce { glb, clip: [nomi aggiunti], abbinate, totali, scala } oppure lancia un errore da mostrare.
  */
 export async function aggiungiClip(bufferPersonaggio, bufferClip, nomeFile) {
+  const [esito] = await aggiungiClipMolte(bufferPersonaggio, [{ buffer: bufferClip, nome: nomeFile }]);
+  return esito;
+}
+
+/**
+ * Come aggiungiClip, ma con più file in un passaggio solo: il .glb si riscrive una volta, e le texture
+ * non perdono qualità a ogni aggiunta. `file`: [{ buffer, nome }]. Restituisce un esito per file
+ * (l'ultimo esito ha il .glb finale in `glb`, uguale per tutti).
+ */
+export async function aggiungiClipMolte(bufferPersonaggio, file) {
   const { scena, clip: gia } = await leggiGlb(bufferPersonaggio);
-  let nuove;
-  if (eFbx(nomeFile)) nuove = conTracce((await leggiFbx(bufferClip)).animations);
-  else if (eGlb(nomeFile)) nuove = conTracce((await new GLTFLoader().parseAsync(bufferClip, "")).animations);
-  else throw new Error("serve un file .glb o .fbx");
-  if (!nuove.length) throw new Error("in questo file non ci sono animazioni");
   let ossa = 0;
   scena.traverse((n) => n.isBone && ossa++);
   if (!ossa) throw new Error("il personaggio non ha lo scheletro: le animazioni non hanno ossa da muovere");
-  const esito = abbina(scena, nuove);
-  const diversi = "i due file hanno scheletri diversi (nomi delle ossa diversi). Le animazioni vanno prese per lo stesso scheletro: su Mixamo, caricando proprio questo personaggio";
-  if (!esito.abbinate) throw new Error(`nessuna traccia trova il suo osso nel personaggio: ${diversi}`);
-  // qualche nome uguale per caso ("Head", "Hips") non basta: muoverebbe due ossa e lascerebbe ferme le altre
-  if (Math.max(esito.abbinate / esito.totali, esito.mosse / ossa) < SOGLIA_SCHELETRO) throw new Error(`solo ${esito.abbinate} tracce su ${esito.totali} trovano il loro osso nel personaggio: ${diversi}`);
   const occupati = new Set(gia.map((c) => c.name));
-  nomina(esito.clip, nomeFile, occupati);
+  const tutte = [...gia];
+  const esiti = [];
+  for (const { buffer: bufferClip, nome: nomeFile } of file) {
+    let nuove;
+    if (eFbx(nomeFile)) nuove = conTracce((await leggiFbx(bufferClip)).animations);
+    else if (eGlb(nomeFile)) nuove = conTracce((await new GLTFLoader().parseAsync(bufferClip, "")).animations);
+    else throw new Error("serve un file .glb o .fbx");
+    if (!nuove.length) throw new Error(`in ${nomeFile} non ci sono animazioni`);
+    const esito = abbina(scena, nuove);
+    const diversi = "i due file hanno scheletri diversi (nomi delle ossa diversi). Le animazioni vanno prese per lo stesso scheletro: su Mixamo, caricando proprio questo personaggio";
+    if (!esito.abbinate) throw new Error(`nessuna traccia trova il suo osso nel personaggio: ${diversi}`);
+    // qualche nome uguale per caso ("Head", "Hips") non basta: muoverebbe due ossa e lascerebbe ferme le altre
+    if (Math.max(esito.abbinate / esito.totali, esito.mosse / ossa) < SOGLIA_SCHELETRO) throw new Error(`solo ${esito.abbinate} tracce su ${esito.totali} trovano il loro osso nel personaggio: ${diversi}`);
+    nomina(esito.clip, nomeFile, occupati);
+    tutte.push(...esito.clip);
+    esiti.push({ clip: esito.clip.map((c) => c.name), abbinate: esito.abbinate, totali: esito.totali, scala: esito.scala });
+  }
   scena.updateMatrixWorld(true);
-  const glb = await scrivi(scena, [...gia, ...esito.clip]);
-  return { glb, clip: esito.clip.map((c) => c.name), abbinate: esito.abbinate, totali: esito.totali, scala: esito.scala };
+  const glb = await scrivi(scena, tutte);
+  for (const e of esiti) e.glb = glb;
+  return esiti;
 }

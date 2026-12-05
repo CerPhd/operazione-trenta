@@ -20,7 +20,7 @@ const MODI = {
     yaw: [-0.235, 0.2],
     pitch: [-0.232, -0.105],
     ondeggio: 0.0011,
-    testo: "Tetto di fronte, 55 metri. Trova il bersaglio: coppola e gilet.",
+    testo: "Tetto di fronte, 55 metri. Trova il bersaglio: {segni}.",
   },
   cameriere: {
     fov: 52,
@@ -114,6 +114,8 @@ export function monta(palco, { CONFIG, vai, dati }) {
 
   /* ---------- Mondo e camera ---------- */
   const mondo = creaMondo(CONFIG);
+  // l'indizio dipende da chi c'è: il modello del festeggiato (smoking) o, se non si è caricato, quello disegnato (coppola)
+  const segni = mondo.bersaglio.tipo === "modello" ? "smoking e papillon" : "coppola e gilet";
   const { scena, bersaglio } = mondo;
   const cam = new THREE.PerspectiveCamera(M.fov, 1, 0.08, 400);
   cam.position.copy(modo === "tetto" ? mondo.occhioTetto : mondo.occhioCameriere);
@@ -260,7 +262,7 @@ export function monta(palco, { CONFIG, vai, dati }) {
     if (scrittura) scrittura.salta();
     scrittura = scrivi(didascalia, testo, { cps });
   }
-  dici(M.testo);
+  dici(M.testo.replace("{segni}", segni));
   gsap.from(vista, { autoAlpha: 0, duration: 0.4 });
   gsap.from([leva, didascalia], { autoAlpha: 0, y: 14, duration: 0.35, delay: 0.2 });
 
@@ -453,7 +455,7 @@ export function monta(palco, { CONFIG, vai, dati }) {
         .to(nero, { autoAlpha: 0, duration: 0.14 })
         .call(() => {
           st.cambio = false;
-          dici("Mirino ottico. Trova coppola e gilet, poi spara.");
+          dici(`Mirino ottico. Trova ${segni}, poi spara.`);
         });
     } else {
       tl.to(nero, { autoAlpha: 1, duration: 0.1 })

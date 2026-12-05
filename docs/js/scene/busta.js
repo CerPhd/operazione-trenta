@@ -101,7 +101,7 @@ export function monta(palco, { CONFIG, vai, risorse }) {
       img.addEventListener("load", () => ok(img));
       img.addEventListener("error", () => ok(null));
     });
-  const ritratto = () => risorse.ritratto.then((src) => carica(src, "Ritratto del bersaglio: coppola, barba corta, gilet e uno spritz in mano"));
+  const ritratto = () => risorse.ritratto.then((src) => carica(src, "Ritratto del bersaglio"));
   const immagine = b.foto ? carica(b.foto, "Foto del bersaglio").then((img) => img || ritratto()) : ritratto();
   let posata;
   const sulTavolo = new Promise((ok) => (posata = ok));
