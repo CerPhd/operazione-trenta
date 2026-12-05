@@ -578,7 +578,8 @@ function attoreModello(nome, modello, opzioni) {
           // la bottiglia (asse "dita") continua la direzione delle dita; i bicchieri stanno dritti nel pugno
           const lungoDita = prese[lato].children.some((c) => c.userData.asse === "dita");
           if (lungoDita) q1.setFromUnitVectors(GIU, v1.subVectors(pMedio, pPolso).normalize());
-          else q1.setFromUnitVectors(SU, pIndice.sub(pMignolo).normalize());
+          // un bicchiere si tiene dritto per non versarlo: segue la mano solo per un quarto dell'inclinazione
+          else q1.setFromUnitVectors(SU, pIndice.sub(pMignolo).normalize().lerp(SU, 0.75).normalize());
           pPolso.lerp(pMedio, 0.8).add(v1.copy(scarto[lato]).applyQuaternion(q2));
           m1.compose(pPolso, q1, UNO);
           m2.copy(osso.matrixWorld).invert().multiply(m1);
