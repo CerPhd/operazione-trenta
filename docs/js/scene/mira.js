@@ -13,6 +13,9 @@ import { suoni } from "../audio.js";
 
 const PI = Math.PI;
 
+// quanto è lontano il festeggiato nel primo piano finale: abbastanza da vedere lo spumante e il colpo
+const DISTANZA_PRIMO_PIANO = 2.0;
+
 const MODI = {
   tetto: {
     fov: 4.2,
@@ -642,16 +645,16 @@ export function monta(palco, { CONFIG, vai, dati }) {
     a.radice.visible = true;
     a.espressione("ghigno");
     a.sguardo(0, 0);
-    // in piedi a 1,2 m, girato verso l'obiettivo, con la testa all'altezza degli occhi
+    // in piedi a 2 m, girato verso l'obiettivo: si vede dalla testa ai fianchi, con la bottiglia in mano
     const dx = Math.sin(st.yaw);
     const dz = -Math.cos(st.yaw);
-    a.radice.position.set(occhio.x + dx * 1.2, 0, occhio.z + dz * 1.2);
+    a.radice.position.set(occhio.x + dx * DISTANZA_PRIMO_PIANO, 0, occhio.z + dz * DISTANZA_PRIMO_PIANO);
     a.radice.rotation.y = Math.atan2(-dx, -dz);
     scena.updateMatrixWorld(true);
     a.aggiorna(0);
     const altezzaTesta = a.testaMondo(tmp).y;
-    // la testa sta un po' sopra il centro: sotto resta posto per il braccio con la bottiglia
-    a.radice.position.y = occhio.y - altezzaTesta + 0.13;
+    // la testa sta sopra il centro: sotto resta posto per il braccio con la bottiglia e il colpo
+    a.radice.position.y = occhio.y - altezzaTesta + 0.3;
     // la festa va in penombra: resta un faro su di lui
     mondo.faroSu(a.radice.position, occhio, altezzaTesta);
     bottiglia = creaBottiglia();
