@@ -676,7 +676,8 @@ function cast(CONFIG, D) {
   // la dama del festeggiato: colori in config.js
   const dama = (CONFIG.dama && CONFIG.dama.aspetto) || {};
   const abito = dama.abito || C.rosso;
-  return {
+  const flute = oggetto("calice", oggetti.flute);
+  const tutti = {
     bersaglio: P(
       "bersaglio",
       ...D.cast.bersaglio,
@@ -710,7 +711,7 @@ function cast(CONFIG, D) {
         altezza: 0.94,
         posa: { dx: { s: [-0.3, 0, 0.1], g: -1.6 } },
       },
-      ["dx", oggetto("calice", oggetti.flute)],
+      ["dx", flute],
       (p, su) => {
         su(p.braccia.dx.gomito.rotation, { x: -2.05 }, 1.6, { repeatDelay: 1.9 });
         su(p.testa.rotation, { y: -0.42, z: -0.06 }, 2.3);
@@ -820,6 +821,13 @@ function cast(CONFIG, D) {
       (p, su) => su(p.testa.rotation, { y: 0.2 }, 3.1),
     ),
   };
+  // la dama di Meshy beve con la sinistra (la sua animazione d'attesa): il flûte va lì.
+  // Quella disegnata in codice lo alza con la destra.
+  if (tutti.dama.tipo === "modello") {
+    tutti.dama.impugna("dx", null);
+    tutti.dama.impugna("sx", flute);
+  }
+  return tutti;
 }
 
 const ETICHETTE = {
