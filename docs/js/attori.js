@@ -17,8 +17,41 @@ let clona = (o) => o.clone(true);
 let promessa = null;
 const inArrivo = new Map(); // "gruppo/nome" -> promessa di quel solo modello
 
-/** Aspetta una promessa al massimo `ms`: un modello lento non deve bloccare il gioco. */
-const entro = (promessa, ms) => Promise.race([promessa, new Promise((_, no) => setTimeout(() => no(new Error("tempo scaduto")), ms))]);
+const arrivi = new Map(); // url -> [byte arrivati, byte totali]
+
+/** Quanto è arrivato dei modelli: { arrivati, totale } in byte (il totale cresce man mano che i file rispondono). */
+export function avanzamento() {
+  let arrivati = 0;
+  let totale = 0;
+  for (const [a, t] of arrivi.values()) {
+    arrivati += a;
+    totale += Math.max(a, t);
+  }
+  return { arrivati, totale };
+}
+
+/**
+ * Carica un file e si arrende solo se per `secondi` non arriva più niente. Non dopo un tempo fisso: sul telefono
+ * i modelli arrivano tutti insieme e ci mettono anche un minuto, ma finché i dati scorrono vale la pena aspettarli.
+ */
+function finchéArriva(loader, url, secondi) {
+  return new Promise((ok, no) => {
+    let timer = 0;
+    const arma = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => no(new Error(`nessun dato da ${secondi} secondi`)), secondi * 1000);
+    };
+    arma();
+    arrivi.set(url, [0, 0]);
+    loader
+      .loadAsync(url, (e) => {
+        arrivi.set(url, [e.loaded, e.lengthComputable ? e.total : 0]);
+        arma();
+      })
+      .then(ok, no)
+      .finally(() => clearTimeout(timer));
+  });
+}
 
 const voceDi = (gruppoNome, nome) => {
   const v = MODELLI[gruppoNome] && MODELLI[gruppoNome][nome];
@@ -69,8 +102,8 @@ export function modelliPronti(...chiavi) {
 
 /** Legge un .glb e lo prepara come lo vuole il gioco: via luci e camere, toni netti, contorno. */
 async function leggi(loader, url, voce, gruppoNome) {
-  // `attesa` (secondi) nella voce: per i file grandi, che sul telefono non arrivano in 8 secondi
-  const gltf = await entro(loader.loadAsync(url), (voce.attesa || 8) * 1000);
+  // `attesa` (secondi) nella voce: quanto aspettare se il file smette di arrivare, compresa la lettura finale
+  const gltf = await finchéArriva(loader, url, voce.attesa || 20);
   // luci e camere del programma 3D non servono: la scena ha le sue
   const via = [];
   gltf.scene.traverse((n) => (n.isLight || n.isCamera) && via.push(n));

@@ -41,7 +41,8 @@ const MODI = {
 /** Da chiamare prima di montare: vero se il 3D è disponibile. */
 export async function prepara() {
   if (!ottieniRenderer()) return false;
-  await caricaModelli();
+  // i modelli arrivano finché ci sono dati; con una connessione lentissima, dopo un minuto e mezzo si gioca con quelli arrivati
+  await Promise.race([caricaModelli(), new Promise((ok) => setTimeout(ok, 90000))]);
   if (document.fonts && document.fonts.load) await document.fonts.load('400 40px "Gloock"').catch(() => {});
   return true;
 }
