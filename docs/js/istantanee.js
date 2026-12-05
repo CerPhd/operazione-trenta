@@ -24,7 +24,7 @@ export function creaIstantanee(CONFIG) {
   };
 
   // ritratto: una foto di sorveglianza, tre quarti, col bicchiere alzato
-  const ritratto = modelliPronti("personaggi/bersaglio", "oggetti/spritz").then(() => {
+  const ritratto = modelliPronti("personaggi/bersaglio", "oggetti/spritz", "oggetti/occhiali").then(() => {
     const studio = new THREE.Scene();
     // di sera, con le luci della festa sfocate dietro
     studio.background = new THREE.Color("#101a30");
@@ -42,9 +42,12 @@ export function creaIstantanee(CONFIG) {
     studio.updateMatrixWorld(true);
     lui.aggiorna(0);
     const testa = lui.testaMondo();
+    // tre quarti rispetto a dove guarda la faccia: la posa d'attesa di un modello può girarlo di lato
+    const avanti = lui.sguardoMondo();
+    const lato = new THREE.Vector3(avanti.z, 0, -avanti.x);
     const camRitratto = new THREE.PerspectiveCamera(24, 1, 0.1, 50);
-    camRitratto.position.set(testa.x + 0.75, testa.y + 0.02, testa.z + 1.85);
-    camRitratto.lookAt(testa.x + 0.03, testa.y - 0.13, testa.z);
+    camRitratto.position.copy(testa).addScaledVector(lato, 0.75).addScaledVector(avanti, 1.85).setY(testa.y + 0.02);
+    camRitratto.lookAt(testa.clone().addScaledVector(lato, 0.03).setY(testa.y - 0.13));
     const foto = scatta(studio, camRitratto, 300, 340);
     lui.ferma();
     window.dispatchEvent(new Event("resize"));

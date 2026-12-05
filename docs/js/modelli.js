@@ -28,7 +28,7 @@ export const MODELLI = {
   cartella: "modelli/",
 
   personaggi: {
-    bersaglio: { file: "bersaglio-meshy.glb", altezza: 1.8, attesa: 45, stile: "originale", contorno: false, occhiali: true, clip: { fermo: "fermo", schiva: "schiva", cammina: "cammina", punta: "punta" } },
+    bersaglio: { file: "bersaglio-meshy.glb", altezza: 1.8, attesa: 45, stile: "originale", contorno: false, occhiali: { y: 0.0775, scala: 0.85 }, clip: { fermo: "fermo", schiva: "schiva", cammina: "cammina", punta: "punta" } },
     dama: { file: "dama-meshy.glb", altezza: 1.68, stile: "originale", contorno: false, clip: { fermo: "ride" } },
     cuoco: { file: "cuoco-mixamo.glb", altezza: 1.8, stile: "originale", contorno: false },
     signora: { file: "signora-mixamo.glb", altezza: 1.7, stile: "originale", contorno: false },
@@ -41,6 +41,7 @@ export const MODELLI = {
   // e arredi (origine a terra).
   oggetti: {
     spritz: null,
+    occhiali: { file: "occhiali.glb", stile: "originale", contorno: false }, // per chi ha `occhiali` nella voce: origine al centro delle lenti, sul davanti
     calice: null,
     bottiglia: null, // in piedi, origine alla base; il tappo è un nodo a parte con "tappo" nel nome
     vassoio: null,

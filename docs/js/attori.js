@@ -242,8 +242,15 @@ const m2 = new THREE.Matrix4();
  * Ogni attore ha: nome, tipo ("codice" | "modello"), radice (ai piedi: posizione e
  * rotazione le decide la scena), corpo (movimenti interni), e i metodi
  * fai(azione), cammina(acceso), ciclo(), espressione(nome), sguardo(x, y),
- * impugna(lato, oggetto, { segueBraccio }), punti(), testaMondo(v), aggiorna(dt), ferma().
+ * impugna(lato, oggetto, { segueBraccio }), punti(), testaMondo(v), sguardoMondo(v), aggiorna(dt), ferma().
  */
+/** Dove guarda la faccia (l'asse +Z di `nodo`), in piano e lungo 1. */
+function orizzontale(nodo, v) {
+  nodo.updateWorldMatrix(true, false);
+  v.set(0, 0, 1).transformDirection(nodo.matrixWorld).setY(0);
+  return v.lengthSq() > 1e-6 ? v.normalize() : v.set(0, 0, 1);
+}
+
 export function creaAttore(nome, opzioni = {}, cicloInCodice = null) {
   const modello = copia(`personaggi/${nome}`, true);
   return modello ? attoreModello(nome, modello, opzioni) : attoreInCodice(nome, opzioni, cicloInCodice);
@@ -364,6 +371,9 @@ function attoreInCodice(nome, opzioni, cicloInCodice) {
     testaMondo(v = new THREE.Vector3()) {
       return p.cranio.getWorldPosition(v);
     },
+    sguardoMondo(v = new THREE.Vector3()) {
+      return orizzontale(p.cranio, v);
+    },
     aggiorna() {},
     ferma() {
       attore.fermaCiclo();
@@ -434,7 +444,7 @@ function attoreModello(nome, modello, opzioni) {
   let occhiali = null;
   if (voce.occhiali && ossa.testa) {
     const o = voce.occhiali === true ? {} : voce.occhiali;
-    occhiali = oggettiInCodice.occhiali();
+    occhiali = oggetto("occhiali", () => oggettiInCodice.occhiali());
     occhiali.userData.dove = new THREE.Vector3(0, o.y ?? 0.088, o.z ?? 0.126);
     occhiali.userData.scala = o.scala ?? 1;
     ossa.testa.add(occhiali);
@@ -569,6 +579,9 @@ function attoreModello(nome, modello, opzioni) {
     },
     testaMondo(v = new THREE.Vector3()) {
       return v.copy(attore.punti()[0].p);
+    },
+    sguardoMondo(v = new THREE.Vector3()) {
+      return orizzontale(ossa.testa || corpo, v);
     },
     aggiorna(dt) {
       // con "riduci movimento" l'attesa resta ferma; le azioni del copione no
