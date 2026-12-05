@@ -28,7 +28,7 @@ export const MODELLI = {
   cartella: "modelli/",
 
   personaggi: {
-    bersaglio: { file: "bersaglio-meshy.glb", altezza: 1.8, stile: "originale", contorno: false },
+    bersaglio: { file: "bersaglio-meshy.glb", altezza: 1.8, attesa: 45, stile: "originale", contorno: false, clip: { fermo: "fermo", schiva: "schiva", cammina: "cammina", punta: "punta" } },
     dama: { file: "dama-meshy.glb", altezza: 1.68, stile: "originale", contorno: false, clip: { fermo: "ride" } },
     cuoco: { file: "cuoco-mixamo.glb", altezza: 1.8, stile: "originale", contorno: false },
     signora: { file: "signora-mixamo.glb", altezza: 1.7, stile: "originale", contorno: false },

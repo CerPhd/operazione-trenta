@@ -69,7 +69,8 @@ export function modelliPronti(...chiavi) {
 
 /** Legge un .glb e lo prepara come lo vuole il gioco: via luci e camere, toni netti, contorno. */
 async function leggi(loader, url, voce, gruppoNome) {
-  const gltf = await entro(loader.loadAsync(url), 8000);
+  // `attesa` (secondi) nella voce: per i file grandi, che sul telefono non arrivano in 8 secondi
+  const gltf = await entro(loader.loadAsync(url), (voce.attesa || 8) * 1000);
   // luci e camere del programma 3D non servono: la scena ha le sue
   const via = [];
   gltf.scene.traverse((n) => (n.isLight || n.isCamera) && via.push(n));

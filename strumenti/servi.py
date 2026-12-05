@@ -21,13 +21,13 @@ PORTA = int(ARGOMENTI[0]) if ARGOMENTI else 8080
 RADICE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CARTELLA_MODELLI = os.path.join(RADICE, "docs", "modelli")
 MANIFESTO = os.path.join(RADICE, "docs", "js", "modelli.js")
-PESO_MASSIMO = 40 * 1024 * 1024
+PESO_MASSIMO = 120 * 1024 * 1024
 
 NOME_FILE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,59}\.glb$")
 NOME_VOCE = re.compile(r"^[A-Za-z][A-Za-z0-9]{0,39}$")
 TESTO_SICURO = re.compile(r'^[^"\\\r\n]{1,80}$')
 
-NUMERI = ("altezza", "scala", "giraY", "alzaY", "testaY", "sedutoY")
+NUMERI = ("altezza", "scala", "giraY", "alzaY", "testaY", "sedutoY", "attesa")
 AZIONI = ("fermo", "schiva", "rialzati", "cammina", "punta", "spavento")
 OSSA = ("testa", "manoDx", "manoSx")
 ESPRESSIONI = ("sorriso", "sorpreso", "aggrottato", "ghigno", "beato")

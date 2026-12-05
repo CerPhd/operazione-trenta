@@ -95,6 +95,7 @@ La sostituzione è stata provata con un modello con scheletro, clip e morph (il 
 | `giraY` | Radianti, se il modello non guarda verso +Z (mezzo giro = 3.1416). Nel provino lo stesso valore si scrive in gradi |
 | `alzaY` | Metri: positivo lo alza, negativo lo abbassa |
 | `stile` | `"toon"` (predefinito): i materiali diventano a toni netti come il resto. `"originale"`: restano quelli del file |
+| `attesa` | Secondi che il modello ha per arrivare (predefinito 8). Per i file grandi, per esempio il festeggiato originale di Meshy da 66 MB, che sul telefono in 8 secondi non arrivano: allungando l'attesa, il mirino e la foto del dossier aspettano di più |
 | `contorno` | `true`/`false`: bordo d'inchiostro. Predefinito: sì per personaggi e oggetti, no per `ambiente` e `locale` |
 | `clip` | Nomi delle animazioni del file per ogni azione (vedi sotto) |
 | `ossa` | Nomi delle ossa: `testa`, `manoDx`, `manoSx` |
