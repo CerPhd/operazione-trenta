@@ -96,6 +96,7 @@ La sostituzione è stata provata con un modello con scheletro, clip e morph (il 
 | `alzaY` | Metri: positivo lo alza, negativo lo abbassa |
 | `stile` | `"toon"` (predefinito): i materiali diventano a toni netti come il resto. `"originale"`: restano quelli del file |
 | `attesa` | Secondi che il modello ha per arrivare (predefinito 8). Per i file grandi, per esempio il festeggiato originale di Meshy da 66 MB, che sul telefono in 8 secondi non arrivano: allungando l'attesa, il mirino e la foto del dossier aspettano di più |
+| `occhiali` | `true` mette al personaggio degli occhiali da vista (montatura nera sottile) agganciati all'osso della testa. Per regolarli: `{ y: 0.088, z: 0.126, scala: 1 }`, metri sopra e davanti all'osso della testa |
 | `contorno` | `true`/`false`: bordo d'inchiostro. Predefinito: sì per personaggi e oggetti, no per `ambiente` e `locale` |
 | `clip` | Nomi delle animazioni del file per ogni azione (vedi sotto) |
 | `ossa` | Nomi delle ossa: `testa`, `manoDx`, `manoSx` |

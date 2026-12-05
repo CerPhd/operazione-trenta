@@ -4,7 +4,7 @@
 // Come l'attore lo esegue (giunti, clip, o un ripiego semplice) lo decide questo file.
 
 import { THREE, gruppo, vesti } from "./tre.js";
-import { creaPersonaggio } from "./pupazzo.js";
+import { creaPersonaggio, oggetti as oggettiInCodice } from "./pupazzo.js";
 import { MODELLI } from "./modelli.js";
 import { ridotto } from "./util.js";
 
@@ -430,6 +430,15 @@ function attoreModello(nome, modello, opzioni) {
     dx: trovaOsso(modello, "manoDx", voce),
     sx: trovaOsso(modello, "manoSx", voce),
   };
+  // occhiali: `occhiali: true` nella voce, oppure { y, z, scala } per regolarli (metri, assi della testa: y in su, z in avanti)
+  let occhiali = null;
+  if (voce.occhiali && ossa.testa) {
+    const o = voce.occhiali === true ? {} : voce.occhiali;
+    occhiali = oggettiInCodice.occhiali();
+    occhiali.userData.dove = new THREE.Vector3(0, o.y ?? 0.088, o.z ?? 0.126);
+    occhiali.userData.scala = o.scala ?? 1;
+    ossa.testa.add(occhiali);
+  }
   const prese = {};
   for (const [lato, v] of [["dx", -1], ["sx", 1]]) {
     const presa = gruppo();
@@ -564,6 +573,13 @@ function attoreModello(nome, modello, opzioni) {
     aggiorna(dt) {
       // con "riduci movimento" l'attesa resta ferma; le azioni del copione no
       if (mixer && !(ridotto() && inCorso && inCorso === azioniClip.fermo)) mixer.update(dt);
+      // gli occhiali a grandezza vera, qualunque sia la scala dell'osso della testa
+      if (occhiali) {
+        ossa.testa.getWorldScale(v1);
+        const k = occhiali.userData.scala;
+        occhiali.scale.set(k / (v1.x || 1), k / (v1.y || 1), k / (v1.z || 1));
+        occhiali.position.copy(occhiali.userData.dove).divide(v1);
+      }
       // gli oggetti in mano restano a grandezza vera, qualunque sia l'osso
       radice.getWorldQuaternion(q2);
       for (const lato of ["dx", "sx"]) {

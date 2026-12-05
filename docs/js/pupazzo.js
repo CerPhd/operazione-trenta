@@ -100,6 +100,51 @@ export const oggetti = {
     if (bicchieri > 1) g.add(gruppo({ p: [0.08, 0.016, -0.03] }, oggetti.spritz()));
     return g;
   },
+  /**
+   * Occhiali da vista veri, in metri: montatura nera sottile, lenti appena fumé, stanghette.
+   * Origine al centro del ponte, lenti verso +z, stanghette verso -z.
+   */
+  occhiali() {
+    const g = gruppo();
+    const montatura = new THREE.MeshStandardMaterial({ color: "#141414", roughness: 0.35, metalness: 0.1 });
+    const lente = new THREE.MeshStandardMaterial({ color: "#cfd8dc", roughness: 0.05, metalness: 0, transparent: true, opacity: 0.18, depthWrite: false });
+    // rettangolo con gli angoli arrotondati
+    const rett = (w, h, r) => {
+      const s = new THREE.Shape();
+      s.moveTo(-w / 2 + r, -h / 2);
+      s.lineTo(w / 2 - r, -h / 2);
+      s.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r);
+      s.lineTo(w / 2, h / 2 - r);
+      s.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2);
+      s.lineTo(-w / 2 + r, h / 2);
+      s.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r);
+      s.lineTo(-w / 2, -h / 2 + r);
+      s.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
+      return s;
+    };
+    const W = 0.05;
+    const H = 0.036;
+    const bordo = 0.0035;
+    const cornice = rett(W + bordo * 2, H + bordo * 2, 0.012);
+    cornice.holes.push(rett(W, H, 0.009));
+    const geoCornice = new THREE.ExtrudeGeometry(cornice, { depth: 0.004, bevelEnabled: false, curveSegments: 6 });
+    const geoLente = new THREE.ShapeGeometry(rett(W, H, 0.009), 6);
+    for (const x of [-0.0315, 0.0315]) {
+      // le lenti appena girate verso le tempie, come segue la faccia
+      const lato = gruppo({ p: [x, 0, 0], r: [0, x > 0 ? -0.12 : 0.12, 0] });
+      lato.add(new THREE.Mesh(geoCornice, montatura));
+      lato.add(gruppo({ p: [0, 0, 0.002] }, new THREE.Mesh(geoLente, lente)));
+      g.add(lato);
+      // stanghetta, verso l'orecchio
+      const s = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.004, 0.11), montatura);
+      s.position.set(x > 0 ? 0.059 : -0.059, 0.008, -0.055);
+      s.rotation.y = x > 0 ? 0.06 : -0.06;
+      g.add(s);
+    }
+    // ponte sul naso
+    g.add(pezzo(geo.scatola(0.014, 0.003, 0.004), montatura, { p: [0, 0.01, 0.002] }, false));
+    return g;
+  },
   pinze() {
     const g = gruppo({ r: [-0.5, 0, 0] });
     const m = toon("#c9ced6");
