@@ -35,7 +35,7 @@ export function monta(palco, { vai, risorse }) {
   const s = creaScena(root);
 
   risorse.istantanee.then((i) => {
-    if (!i || !s.viva) return;
+    if (!i || !i.tetto || !s.viva) return;
     for (const c of carte) {
       c.immagine.style.backgroundImage = `url(${i[c.modo]})`;
       c.immagine.classList.add("carta__immagine--pronta");

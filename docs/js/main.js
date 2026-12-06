@@ -20,9 +20,19 @@ const risorse = {
   ritratto: null,
   istantanee: null,
 };
+// Le foto 3D (ritratto del dossier, vedute della scelta) si scattano a minigioco finito, quando la busta è già
+// posata sul tavolino: scattarle costruisce scene, compila shader e manda texture alla scheda grafica, e sul
+// telefono fermava il minigioco anche per un secondo.
+// I modelli invece si scaricano subito, mentre si gioca: è per loro che c'è il minigioco.
+risorse.mira.then((m) => m && import("./attori.js").then((a) => a.caricaModelli())).catch(() => {});
+let fuoriDalGioco = null;
+const giocoFinito = new Promise((ok) => (fuoriDalGioco = () => ((fuoriDalGioco = null), setTimeout(ok, 800))));
 const scatti = risorse.mira
+  .then(() => giocoFinito)
   .then(() => import("./istantanee.js"))
-  .then((m) => m.creaIstantanee(CONFIG))
+  // il ritratto serve solo al dossier, le vedute solo alle carte della scelta: se si è già oltre (per esempio
+  // nel secondo giro del minigioco) la foto non si scatta, così non ferma il gioco
+  .then((m) => m.creaIstantanee(CONFIG, (cosa) => scenaAttuale === "busta" || (cosa === "vedute" && scenaAttuale === "scelta")))
   .catch((e) => (console.warn("Istantanee non disponibili.", e), null));
 // il ritratto per il dossier arriva subito; le vedute per le carte quando sono caricati tutti i modelli
 risorse.ritratto = scatti.then((f) => f && f.ritratto).catch((e) => (console.warn("Ritratto non disponibile.", e), null));
@@ -31,10 +41,12 @@ risorse.istantanee = scatti.then((f) => f && f.tutte).catch((e) => (console.warn
 const SCENE = { minigioco, busta, scelta, invito, senza3d };
 let smonta = null;
 let turno = 0;
+let scenaAttuale = "";
 
 /** Passa a un'altra scena. `dati` arriva alla scena come ctx.dati. */
 async function vai(nome, dati = {}) {
   const mio = ++turno;
+  if (nome !== "minigioco" && fuoriDalGioco) fuoriDalGioco();
   const ctx = { CONFIG, vai, risorse, dati };
   let monta = SCENE[nome];
   if (nome === "mira") {
@@ -46,6 +58,7 @@ async function vai(nome, dati = {}) {
       // intanto un altro giro del minigioco, che finisce da solo appena il mirino è pronto
       if (smonta) smonta();
       palco.querySelectorAll(".scena--attesa").forEach((el) => el.remove());
+      scenaAttuale = "minigioco";
       await new Promise((fine) => (smonta = minigioco(palco, { CONFIG, vai, risorse, dati: { giro: 2, pronto: pronta, fine } })));
       if (mio !== turno) return;
     }
@@ -53,6 +66,7 @@ async function vai(nome, dati = {}) {
   }
   if (smonta) smonta();
   palco.querySelectorAll(".scena--attesa").forEach((el) => el.remove());
+  scenaAttuale = nome;
   smonta = monta(palco, ctx);
 }
 

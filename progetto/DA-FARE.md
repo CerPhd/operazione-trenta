@@ -26,6 +26,7 @@
 - [x] **Anteprima WhatsApp:** `docs/og.jpg` 1200×630 e tag Open Graph. L'immagine si rifà con `strumenti/anteprima.html` (pulsante "Salva in docs/og.jpg").
 - [x] **Prove in formato telefono** (375×812) di tutti e due i rami fino all'invito, senza errori in console.
 - [x] **iPhone senza memoria** (6 dicembre, dal video di un invitato): durante il minigioco Safari chiudeva la pagina e poi scriveva "Si è verificato ripetutamente un errore". Le texture dei modelli decodificate superavano 1,1 GB: solo il festeggiato ne aveva una 8192×8192 da 256 MB. Il telefono ora scarica le copie leggere di `docs/modelli/telefono/` (texture a 2048 per festeggiato e dama, a 1024 per gli altri: 120 MB in tutto, 43 MB da scaricare invece di 138). Il computer usa ancora gli originali. Vedi "Sul telefono: le copie leggere" in `progetto/MODELLI.md`.
+- [x] **Scatti nel minigioco** (6 dicembre): mentre si giocava il gioco scattava le foto 3D (ritratto del dossier e vedute della scelta), e sul telefono si fermava per uno o due secondi. Ora le foto si scattano a busta chiusa, finito il minigioco. Texture e shader vanno alla scheda grafica un pezzo per volta, e le foto che non servono più (secondo giro del minigioco) si saltano. Misurato a velocità da telefono: nessun compito lungo durante il minigioco.
 
 ## Da fare
 
