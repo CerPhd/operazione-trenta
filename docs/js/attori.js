@@ -17,15 +17,26 @@ let clona = (o) => o.clone(true);
 let promessa = null;
 const inArrivo = new Map(); // "gruppo/nome" -> promessa di quel solo modello
 
-const arrivi = new Map(); // url -> [byte arrivati, byte totali]
-const pesi = new Map(); // url -> byte, chiesti subito al server per sapere da principio quanto c'è da scaricare
+const arrivi = new Map(); // "gruppo/nome" -> [byte arrivati, byte totali]
+const pesi = new Map(); // "gruppo/nome" -> byte, chiesti subito al server per sapere da principio quanto c'è da scaricare
+
+// Sul telefono le copie leggere di modelli/telefono/ (le fa strumenti/alleggerisci.py): stesse mesh, scheletri e
+// animazioni, texture più piccole. Con gli originali le texture decodificate superano il gigabyte e Safari su
+// iPhone chiude la pagina ("Si è verificato ripetutamente un errore"). Per le prove: ?leggeri=1 oppure ?leggeri=0.
+const LEGGERI = (() => {
+  const q = new URLSearchParams(location.search).get("leggeri");
+  if (q !== null) return q !== "0";
+  return matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 1;
+})();
 
 /** Quanto è arrivato dei modelli: { arrivati, totale } in byte, `finito` quando sono tutti pronti o persi. */
 export function avanzamento() {
   let arrivati = 0;
   let totale = 0;
-  for (const [url, peso] of pesi) {
-    const [a, t] = arrivi.get(url) || [0, 0];
+  for (const [chiave, peso] of pesi) {
+    // finché non si sa quanto pesa ogni file la percentuale salterebbe avanti e indietro
+    if (peso === undefined) return { arrivati: 0, totale: 0, finito: finiti };
+    const [a, t] = arrivi.get(chiave) || [0, 0];
     arrivati += a;
     totale += Math.max(a, t, peso);
   }
@@ -41,7 +52,7 @@ const PRIMA = new Set(["personaggi/bersaglio", "oggetti/occhiali", "oggetti/spri
  * Carica un file e si arrende solo se per `secondi` non arriva più niente. Non dopo un tempo fisso: sul telefono
  * i modelli arrivano tutti insieme e ci mettono anche un minuto, ma finché i dati scorrono vale la pena aspettarli.
  */
-function finchéArriva(loader, url, secondi) {
+function finchéArriva(loader, url, secondi, chiave) {
   return new Promise((ok, no) => {
     let timer = 0;
     const arma = () => {
@@ -49,10 +60,10 @@ function finchéArriva(loader, url, secondi) {
       timer = setTimeout(() => no(new Error(`nessun dato da ${secondi} secondi`)), secondi * 1000);
     };
     arma();
-    arrivi.set(url, [0, 0]);
+    arrivi.set(chiave, [0, 0]);
     loader
       .loadAsync(url, (e) => {
-        arrivi.set(url, [e.loaded, e.lengthComputable ? e.total : 0]);
+        arrivi.set(chiave, [e.loaded, e.lengthComputable ? e.total : 0]);
         arma();
       })
       .then(ok, no)
@@ -88,17 +99,33 @@ export function caricaModelli() {
     return new GLTFLoader();
   });
   const base = new URL(MODELLI.cartella || "modelli/", document.baseURI).href;
-  const indirizzo = (voce) => new URL(voce.file, base).href;
-  for (const [, voce] of lista) {
-    const url = indirizzo(voce);
-    pesi.set(url, 0);
-    fetch(url, { method: "HEAD" })
-      .then((r) => pesi.set(url, Number(r.headers.get("content-length")) || 0))
-      .catch(() => {});
+  const baseTelefono = new URL("telefono/", base).href;
+  // quale file scaricare e quanto pesa: sul telefono la copia leggera, se c'è; altrimenti l'originale
+  const dove = new Map();
+  for (const [chiave, voce] of lista) {
+    pesi.set(chiave, undefined);
+    const prove = [...(LEGGERI ? [new URL(voce.file, baseTelefono).href] : []), new URL(voce.file, base).href];
+    dove.set(
+      chiave,
+      (async () => {
+        for (const url of prove) {
+          try {
+            const r = await fetch(url, { method: "HEAD" });
+            if (!r.ok) continue;
+            pesi.set(chiave, Number(r.headers.get("content-length")) || 0);
+            return url;
+          } catch {
+            /* senza rete si prova comunque a scaricarlo: l'errore vero arriva dopo */
+          }
+        }
+        pesi.set(chiave, 0);
+        return prove[prove.length - 1];
+      })(),
+    );
   }
   const avvia = ([chiave, voce, g]) =>
-    lettore
-      .then((loader) => leggi(loader, indirizzo(voce), voce, g))
+    Promise.all([lettore, dove.get(chiave)])
+      .then(([loader, url]) => leggi(loader, url, voce, g, chiave))
       .then((modello) => void caricati.set(chiave, modello))
       .catch((e) => console.warn(`Modello "${voce.file}" non caricato, resta la versione in codice.`, e));
   const primi = lista.filter(([c]) => PRIMA.has(c));
@@ -122,9 +149,9 @@ export function modelliPronti(...chiavi) {
 }
 
 /** Legge un .glb e lo prepara come lo vuole il gioco: via luci e camere, toni netti, contorno. */
-async function leggi(loader, url, voce, gruppoNome) {
+async function leggi(loader, url, voce, gruppoNome, chiave = url) {
   // `attesa` (secondi) nella voce: quanto aspettare se il file smette di arrivare, compresa la lettura finale
-  const gltf = await finchéArriva(loader, url, voce.attesa || 20);
+  const gltf = await finchéArriva(loader, url, voce.attesa || 20, chiave);
   // luci e camere del programma 3D non servono: la scena ha le sue
   const via = [];
   gltf.scene.traverse((n) => (n.isLight || n.isCamera) && via.push(n));

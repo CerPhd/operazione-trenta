@@ -20,6 +20,7 @@ Invito interattivo per un 30° compleanno a tema spia. È una pagina web che gli
 - Prima il telefono: verticale, comandi col pollice, altezza `100dvh`, aree di tocco di almeno 44 px. Deve funzionare nel browser interno di WhatsApp su iPhone e Android.
 - I dati dell'evento stanno solo in `docs/js/config.js`. Se cambi data, ora o luogo, aggiorna anche `docs/evento.ics`.
 - Personaggi e scenografie si disegnano in codice con un generatore parametrico (`docs/js/pupazzo.js`, `docs/js/mondo.js`). Ogni pezzo è sostituibile con un modello `.glb` del festeggiato tramite `docs/js/modelli.js`.
+- Il telefono scarica le copie leggere di `docs/modelli/telefono/` (stessi file, texture più piccole); il computer gli originali. Con gli originali le texture decodificate superavano 1,1 GB e Safari su iPhone chiudeva la pagina. Chi cambia un `.glb` rifà la sua copia con `python strumenti/alleggerisci.py` (il provino lo fa da solo).
 - Le scene parlano con i personaggi solo attraverso l'attore (`docs/js/attori.js`: `fai("schiva")`, `cammina()`, `espressione()`...). Non pilotare giunti o ossa direttamente dalle scene, altrimenti i modelli esterni smettono di funzionare.
 - Non usare la proprietà CSS `translate` sugli elementi animati da GSAP: GSAP la azzera.
 - Suoni generati con Web Audio, attivi solo dopo il primo tocco, con un pulsante per silenziarli.
@@ -36,7 +37,7 @@ Invito interattivo per un 30° compleanno a tema spia. È una pagina web che gli
 
 ## Comandi
 
-- Anteprima locale: `python3 -m http.server 8080 -d docs`, poi apri `http://localhost:8080`. Una scena sola: `?scena=minigioco`, `busta`, `scelta`, `tetto`, `cameriere`, `invito`.
+- Anteprima locale: `python3 -m http.server 8080 -d docs`, poi apri `http://localhost:8080`. Una scena sola: `?scena=minigioco`, `busta`, `scelta`, `tetto`, `cameriere`, `invito`. Modelli del telefono sul computer: `?leggeri=1`.
 - Server di lavoro: `python strumenti/servi.py [porta] [--apri]` serve tutto il repository (gioco su `/docs/`) e fa funzionare il provino `strumenti/provino.html`, la pagina dove si caricano e si provano i `.glb`. Il provino riscrive la riga della voce in `docs/js/modelli.js`: ogni voce lì deve restare su una riga sola.
 - Prova: Playwright in formato telefono (390×844, touch) con la skill `webapp-testing`. Gioca tutti i rami fino all'invito, guarda gli screenshot e controlla che la console non abbia errori.
 

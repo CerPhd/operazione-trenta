@@ -220,6 +220,7 @@ export function monta(palco, { CONFIG, vai, dati = {} }) {
 
   // avanzamento del caricamento dei modelli (il modulo arriva col 3D, che si sta già scaricando)
   let avanzamento = null;
+  let quotaVista = 0;
   import("../attori.js")
     .then((m) => (avanzamento = m.avanzamento))
     .catch(() => {});
@@ -746,7 +747,8 @@ export function monta(palco, { CONFIG, vai, dati = {} }) {
     // caricamento: la miccia d'oro sul parapetto e la scritta in basso a sinistra
     const a = avanzamento ? avanzamento() : null;
     const pronti = a && a.finito;
-    const quota = pronti ? 1 : a && a.totale ? Math.min(0.99, a.arrivati / a.totale) : 0;
+    // la miccia non torna mai indietro
+    const quota = (quotaVista = Math.max(quotaVista, pronti ? 1 : a && a.totale ? Math.min(0.99, a.arrivati / a.totale) : 0));
     ctx.fillStyle = "#e2bd6a";
     ctx.fillRect(0, parapetto, Math.round(W * quota), 1);
     const etichetta = giro === 2 ? "MIRINO" : "FESTA";

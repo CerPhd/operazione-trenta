@@ -33,6 +33,23 @@ OSSA = ("testa", "manoDx", "manoSx")
 ESPRESSIONI = ("sorriso", "sorpreso", "aggrottato", "ghigno", "beato")
 
 
+def copia_per_il_telefono(voce, file):
+    """Rifà la copia leggera in docs/modelli/telefono/ (strumenti/alleggerisci.py): è quella che scarica il telefono.
+    Se non riesce toglie la copia vecchia, così il telefono non mostra il modello di prima."""
+    try:
+        import alleggerisci
+
+        riga = alleggerisci.per_la_voce(voce, file)
+        print("Telefono: " + riga, flush=True)
+        return riga
+    except Exception as e:  # Pillow assente o file strano: il salvataggio del modello resta valido
+        vecchia = os.path.join(CARTELLA_MODELLI, "telefono", file)
+        if os.path.isfile(vecchia):
+            os.remove(vecchia)
+        print("Copia per il telefono non fatta (il telefono userà l'originale): " + str(e), flush=True)
+        return "non fatta: " + str(e)
+
+
 class Rifiuto(Exception):
     """La richiesta non va bene: il messaggio torna alla pagina."""
 
@@ -218,7 +235,8 @@ class Gestore(http.server.SimpleHTTPRequestHandler):
             elif not os.path.isfile(destinazione):
                 raise Rifiuto("il file non è nel progetto: caricalo di nuovo")
             scrivi_voce(voce, valore)
-            return self.rispondi(200, {"ok": True, "voce": voce, "file": file, "valore": valore})
+            telefono = copia_per_il_telefono(voce, file)
+            return self.rispondi(200, {"ok": True, "voce": voce, "file": file, "valore": valore, "telefono": telefono})
         except Rifiuto as e:
             return self.rispondi(400, {"ok": False, "errore": str(e)})
         except (ValueError, OSError) as e:

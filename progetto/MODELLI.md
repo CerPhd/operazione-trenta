@@ -57,7 +57,7 @@ Per tornare indietro rimetti `null` e cancella il file da `docs/modelli/`.
 
 ## Se nel gioco non cambia niente
 
-Quando un modello non si carica il gioco non si ferma: mostra la versione in codice e lo scrive solo nella console del browser. Le cause solite: nome del file diverso da quello scritto in `modelli.js`, compressione che il gioco non legge, file che impiega più di 8 secondi a scaricarsi (dopo 8 secondi il gioco rinuncia: un file pesante può funzionare sul computer e non sul telefono). Per capirlo senza console apri il provino e clicca la voce in "Tutte le voci": prova a leggere il file e dice che cosa non va.
+Quando un modello non si carica il gioco non si ferma: mostra la versione in codice e lo scrive solo nella console del browser. Le cause solite: nome del file diverso da quello scritto in `modelli.js`, compressione che il gioco non legge, file da cui non arrivano dati per 20 secondi (il gioco rinuncia: un file pesante può funzionare sul computer e non sul telefono), copia leggera vecchia in `docs/modelli/telefono/` (solo sul telefono: rifalla con `python strumenti/alleggerisci.py`). Per capirlo senza console apri il provino e clicca la voce in "Tutte le voci": prova a leggere il file e dice che cosa non va.
 
 ## Quando lo vedono gli invitati
 
@@ -69,9 +69,19 @@ Provino e modifiche a mano cambiano solo la copia sul tuo computer. Il sito pubb
 4. `git commit -m "Nuovi modelli"` salva la modifica; fra le virgolette va una descrizione qualsiasi.
 5. `git push` la manda su GitHub.
 
-Dopo uno o due minuti il link mostra i modelli nuovi; se sul telefono vedi ancora quelli vecchi, chiudi e riapri la pagina. Per togliere un modello dal sito: "Torna al codice" nel provino, cancella il file da `docs/modelli/` e ripeti i passi da 2 a 5.
+Il passo 3 prende anche le copie leggere in `docs/modelli/telefono/`, che il provino rifà da solo a ogni salvataggio (vedi sotto). Dopo uno o due minuti il link mostra i modelli nuovi; se sul telefono vedi ancora quelli vecchi, chiudi e riapri la pagina. Per togliere un modello dal sito: "Torna al codice" nel provino, cancella il file da `docs/modelli/` e ripeti i passi da 2 a 5.
 
 `git add docs/modelli` prende tutto quello che c'è nella cartella, e tutto quello che sta lì diventa pubblico: prima di lanciarlo cancella i file che non vuoi online e lascia solo modelli che puoi ridistribuire. GitHub rifiuta i file sopra i 100 MB.
+
+## Sul telefono: le copie leggere
+
+Il telefono non scarica i file di `docs/modelli/`, ma le loro copie in `docs/modelli/telefono/`, con lo stesso nome. Mesh, scheletro, animazioni e materiali sono identici; le texture sono più piccole: lato massimo 2048 px per il colore di `bersaglio` e `dama`, 1024 px per tutto il resto. Il computer usa gli originali. Se una copia manca, anche il telefono usa l'originale.
+
+Il motivo è la memoria, non la rete. Una texture decodificata occupa lato × lato × 4 byte: una 8192×8192 fa 256 MB, anche se nel file è un JPEG da 5 MB. Con gli originali le texture superavano 1,1 GB e Safari su iPhone chiudeva la pagina ("Si è verificato ripetutamente un errore"). Con le copie leggere sono 120 MB.
+
+- Il provino rifà la copia a ogni salvataggio e lo scrive nel terminale di `servi.py` (serve Pillow: `pip install pillow`). Se non ci riesce cancella la copia vecchia, così il telefono non mostra il modello di prima.
+- Se cambi un `.glb` a mano o con un altro programma, rifai le copie: `python strumenti/alleggerisci.py` (tutte le voci di `modelli.js`) oppure `python strumenti/alleggerisci.py nome.glb`.
+- Per provare dal computer la versione del telefono: `?leggeri=1` in fondo all'indirizzo; `?leggeri=0` fa il contrario.
 
 La sostituzione è stata provata con un modello con scheletro, clip e morph (il robot `RobotExpressive` degli esempi di Three.js, CC0): toni netti, contorno, aggancio del mirino, clip `Idle`/`Walking` riconosciute da sole, bottiglia attaccata alla mano.
 
@@ -112,7 +122,7 @@ La sostituzione è stata provata con un modello con scheletro, clip e morph (il 
 - **Solo quello che il lettore sa leggere:** niente compressione Draco, Meshopt o texture KTX2 (il lettore qui non ha i decoder). Texture PNG, JPEG o WebP incorporate nel `.glb`.
 - **Cosa il lettore accetta in più:** quantizzazione (`KHR_mesh_quantization`), texture WebP, materiali unlit, vertex color, più clip nello stesso file.
 - **Niente luci e camere nel file:** il gioco le toglie comunque al caricamento.
-- **Peso:** si apre da un link WhatsApp, con la rete del telefono, e un modello che non arriva entro 8 secondi viene scartato. Indicazione: personaggio sotto 800 KB e 15 000 triangoli, oggetto o arredo sotto 300 KB, scenografia intera sotto 2 MB, texture fino a 1024 px, **tutti i modelli insieme sotto 3 MB**. Il provino avvisa voce per voce ma non somma il totale e non blocca il salvataggio.
+- **Peso:** si apre da un link WhatsApp, con la rete del telefono, e un modello da cui non arrivano dati per 20 secondi (`attesa`) viene scartato. Sul telefono conta anche la memoria delle texture: vedi "Sul telefono: le copie leggere". Indicazione: personaggio sotto 800 KB e 15 000 triangoli, oggetto o arredo sotto 300 KB, scenografia intera sotto 2 MB, texture fino a 1024 px, **tutti i modelli insieme sotto 3 MB**. Il provino avvisa voce per voce ma non somma il totale e non blocca il salvataggio.
 - **Un materiale per personaggio, due al massimo.** Ogni materiale è una chiamata di disegno in più, e il contorno la raddoppia.
 - **Materiali:** con `stile: "toon"` il gioco tiene solo colore di base e texture del colore; metallo, rugosità e normal map vengono ignorati. Colori piatti funzionano meglio di texture realistiche.
 - **Contorno:** è uno scafo rovesciato gonfiato lungo le normali. Vuole **normali morbide** e superfici chiuse; sugli spigoli vivi il bordo si apre. Se succede: smussa le normali, oppure `contorno: false`. Le mesh con materiali trasparenti, a ritaglio o a due facce (ciglia, capelli a "carte", vetri) restano senza contorno: meglio evitarle del tutto.
